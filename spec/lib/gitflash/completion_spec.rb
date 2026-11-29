@@ -232,6 +232,18 @@ RSpec.describe Gitflash::Completion, :git_repo do
               complete_fish('gitflash pick main feat')])
         .to eq([['remove'], ['feature-one'], %w[agent human], ['--from'], ['feature-one'], []])
     end
+
+    it 'completes --switch=value, shells, directories and an argument after a value in fish' do
+      skip 'fish is not installed' unless available?('fish')
+
+      Dir.mkdir('sub')
+      lines = ['gitflash hook install --scope=', 'gitflash wt add --from=feat',
+               'gitflash checkout --confirm=T feat', 'gitflash completion ',
+               'gitflash skill install --path ']
+      expect(lines.map { |line| complete_fish(line).sort })
+        .to eq([%w[--scope=local --scope=project --scope=user], ['--from=feature-one'],
+                ['feature-one'], %w[bash fish zsh], ['sub/']])
+    end
   end
 
   describe 'gitflash completion' do
