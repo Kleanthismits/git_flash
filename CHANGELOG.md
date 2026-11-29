@@ -224,3 +224,10 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 - Tested with `mcp` 1.11.0; the requirement stays `~> 1.8`
 - Releases are published with `rubygems/release-gem` 1.5.0
 - Development and CI only: SimpleCov itself fails the RSpec run below 85% line coverage, or 70% for one file, on every Ruby in CI. It replaces `simplecov-check-action`, whose check-run update sometimes failed with a 404, and CI no longer needs `checks: write`. `ruby/setup-ruby` 1.344.0
+
+## [Unreleased]
+
+Fixes to shell completion, found by testing it in real shells:
+
+- bash: load completion with `eval "$(gitflash completion bash)"`. The `source <(gitflash completion bash)` line in the README and in `gitflash help completion` loaded nothing in bash 3.2, the bash that ships with macOS, and gave no error. Replace that line in `~/.bashrc`
+- zsh: `--switch=value` in one word now completes the value (`hook install --scope=<Tab>`, `wt add --from=<Tab>`); it offered nothing before

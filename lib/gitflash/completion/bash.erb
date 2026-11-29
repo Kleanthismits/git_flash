@@ -1,4 +1,5 @@
-# gitflash completion for bash. Load it with: source <(gitflash completion bash)
+# gitflash completion for bash. Load it with: eval "$(gitflash completion bash)"
+# (bash 3.2, the macOS bash, reads nothing from source <(...))
 
 # Adds the local branches that start with $1 (its backslashes removed), quoted for the command
 # line. Branch names never go through compgen -W, which would expand them: a branch named

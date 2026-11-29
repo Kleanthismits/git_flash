@@ -185,7 +185,7 @@ module Gitflash
       arguments that take a branch or worktree, and file names for paths. Completing runs git,
       never gitflash.
 
-      bash:  add `source <(gitflash completion bash)` to ~/.bashrc
+      bash:  add `eval "$(gitflash completion bash)"` to ~/.bashrc
       zsh:   add `source <(gitflash completion zsh)` to ~/.zshrc after compinit, or save the
              output as _gitflash in a directory of $fpath
       fish:  mkdir -p ~/.config/fish/completions

@@ -83,7 +83,7 @@ Shell completion for commands, options, branch names and paths:
 
 ```bash
 echo 'source <(gitflash completion zsh)' >> ~/.zshrc     # after compinit
-echo 'source <(gitflash completion bash)' >> ~/.bashrc
+echo 'eval "$(gitflash completion bash)"' >> ~/.bashrc
 mkdir -p ~/.config/fish/completions && gitflash completion fish > ~/.config/fish/completions/gitflash.fish
 ```
 
