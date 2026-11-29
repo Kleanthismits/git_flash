@@ -217,6 +217,10 @@ The changes:
 - Releases are published from GitHub Actions when a version tag is pushed, through RubyGems trusted publishing: no RubyGems key is stored. The workflow refuses a tag that does not match the gem version
 - Development and CI only: help texts load into frozen `Data` records instead of nested Structs; CI also runs Ruby 4.0
 
-## [Unreleased]
+## [0.9.0.beta2] - 2026-11-29
 
-- Development and CI only: SimpleCov itself fails the RSpec run below 85% line coverage, or 70% for one file, on every Ruby in CI. It replaces `simplecov-check-action`, whose check-run update sometimes failed with a 404, and CI no longer needs `checks: write`
+Second beta of the distribution release. gitflash itself has not changed since 0.9.0.beta1: this beta is published with the updated release workflow and tested against the current versions of its dependencies. Install with `gem install gitflash --pre`. Needs git 2.36 or newer.
+
+- Tested with `mcp` 1.11.0; the requirement stays `~> 1.8`
+- Releases are published with `rubygems/release-gem` 1.5.0
+- Development and CI only: SimpleCov itself fails the RSpec run below 85% line coverage, or 70% for one file, on every Ruby in CI. It replaces `simplecov-check-action`, whose check-run update sometimes failed with a 404, and CI no longer needs `checks: write`. `ruby/setup-ruby` 1.344.0
