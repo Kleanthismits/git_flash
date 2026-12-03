@@ -224,3 +224,7 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 - Tested with `mcp` 1.11.0; the requirement stays `~> 1.8`
 - Releases are published with `rubygems/release-gem` 1.5.0
 - Development and CI only: SimpleCov itself fails the RSpec run below 85% line coverage, or 70% for one file, on every Ruby in CI. It replaces `simplecov-check-action`, whose check-run update sometimes failed with a 404, and CI no longer needs `checks: write`. `ruby/setup-ruby` 1.344.0
+
+## [Unreleased]
+
+- Fix: a global option written before the command (`gitflash --dry-run checkout main`, `gitflash --json delete x`) printed the command's help with exit 0 and ran nothing. The command now runs as if the option came after it, so an unknown branch is reported as `unknown_branch` with exit 2

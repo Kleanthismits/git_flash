@@ -33,6 +33,51 @@ RSpec.describe Gitflash::Cli, :git_repo do
     end
   end
 
+  describe 'global options before the command' do
+    it 'runs the command instead of printing its help' do
+      run = run_cli('--dry-run', 'checkout', 'feature')
+      expect(run).to have_attributes(status: 0, stdout: "Would check out 'feature'\n")
+      json = run_cli('--json', '--dry-run', 'delete', 'feature').json
+      expect(json).to include('command' => 'delete', 'status' => 'planned')
+      expect(git('branch', '--show-current')).to eq("main\n")
+    end
+
+    it 'reports an unknown branch' do
+      run = run_cli('--dry-run', 'checkout', 'nope')
+      expect(run).to have_attributes(status: 2, stderr: "Unknown branch 'nope'\n")
+    end
+
+    it 'keeps the value of an option that takes one' do
+      expect(described_class.command_first(%w[--confirm TOKEN -y delete feature]))
+        .to eq(%w[delete feature --confirm TOKEN -y])
+    end
+
+    it 'does not read a branch named like a boolean as the value of a moved switch' do
+      git('branch', 'false')
+      run = run_cli('-y', '--dry-run', 'delete', 'false', 'feature')
+      expect(run).to have_attributes(status: 0, stdout: "Would delete:\n* false\n* feature\n")
+      expect(branch_names).to include('false', 'feature')
+    end
+
+    it 'reads a boolean word after a leading switch as its value' do
+      expect(described_class.command_first(%w[--json false --no-dry-run t checkout main]))
+        .to eq(%w[checkout main --json false --no-dry-run t])
+      run = run_cli('--json', 'false', 'checkout', 'nope')
+      expect(run).to have_attributes(status: 2, stdout: '', stderr: "Unknown branch 'nope'\n")
+    end
+
+    it 'keeps the moved options before --' do
+      expect(described_class.command_first(%w[--dry-run delete -- -odd]))
+        .to eq(%w[delete --dry-run -- -odd])
+    end
+
+    it 'leaves --version, help switches and a line without a command alone' do
+      expect(run_cli('--version').stdout).to eq("#{Gitflash::VERSION}\n")
+      expect(described_class.command_first(%w[--help checkout])).to eq(%w[--help checkout])
+      expect(described_class.command_first(%w[--json])).to eq(%w[--json])
+    end
+  end
+
   describe 'schema' do
     it 'prints the JSON Schema without needing a repository' do
       Dir.mktmpdir do |dir|
