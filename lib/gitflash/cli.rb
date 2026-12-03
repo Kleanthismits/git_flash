@@ -13,12 +13,43 @@ module Gitflash
     # exits with 2, and with --json it is printed in the JSON envelope like every other error.
     def self.start(given_args = ARGV, config = {})
       config[:shell] ||= Thor::Base.shell.new
+      given_args = command_first(given_args)
       dispatch(nil, given_args.dup, nil, config)
     rescue Thor::Error => e
       UsageReport.new(given_args).print(e)
       exit(2)
     rescue Errno::EPIPE
       nil
+    end
+
+    # Thor reads the first word as the command, so `gitflash --dry-run checkout main` printed
+    # the help for checkout and ran nothing. Global options given before the command move to
+    # just after it, where Thor reads them. A line that starts with a mapped switch
+    # (`--version`) or a help switch, or that names no command, is left as it is.
+    def self.command_first(args)
+      count = leading_options(args)
+      return args if count.nil? || count.zero? || count >= args.size
+
+      [args[count], *args.first(count), *args.drop(count + 1)]
+    end
+
+    # How many words at the start of args are global options and their values; nil when one
+    # of them is a mapped or help switch, which Thor must read first
+    def self.leading_options(args)
+      index = 0
+      while args[index]&.start_with?('-') && args[index] != '--'
+        switch = args[index]
+        return nil if map.key?(switch) || Thor::HELP_MAPPINGS.include?(switch)
+
+        index += value_switches.include?(switch) ? 2 : 1
+      end
+      index
+    end
+
+    # Global switches that take a value as the next word (`--confirm TOKEN`)
+    def self.value_switches
+      class_options.values.reject(&:boolean?)
+                   .flat_map { |option| [option.switch_name, *option.aliases] }
     end
 
     def self.exit_on_failure?
