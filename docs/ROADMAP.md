@@ -30,7 +30,7 @@ Undo on its own is not unique. What no tool covers is **undo for plain git, with
 
 ### Risks
 
-- **Ruby as the runtime.** Agent tools are mostly installed with `npx` or `uvx`, and many agent environments have no Ruby. gitflash stays on Ruby for now; keeping the contract language-neutral keeps a later port possible without breaking agents.
+- **Ruby as the runtime.** Agent tools are mostly installed with `npx` or `uvx`, and many agent environments have no Ruby. gitflash stays on Ruby for now; keeping the contract language-neutral keeps a later port possible without breaking agents. The Homebrew formula planned for 1.0 fixes a different problem: a gem installed for one Ruby is not found in a project that uses another Ruby. It does not help agent sandboxes that have no Ruby and no Homebrew. That gap is accepted for 1.0.
 - **The name.** "gitflash" is easy to confuse with "git-flow". Keep the name, but always pair it with a tagline that says what it does.
 
 ## Where gitflash stands
@@ -97,7 +97,7 @@ This is the core of the positioning.
   - cost per Bash call: about 0.1 s when the command does not mention git, 0.3 s for other git commands, 1.5–2 s when a snapshot is saved
 - **`gitflash hook install`** registers the hook in `.claude/settings.local.json` (repository root, main checkout inside a worktree), `.claude/settings.json` or `~/.claude/settings.json`, and says which sessions it applies to. **`gitflash hook status`** shows whether sessions in the current directory are protected.
 - **`gitflash snapshot`, `snapshots` and `gc --older-than DAYS`** save, list and delete snapshots.
-- **Not covered yet:** `push --force` (the remote cannot be restored locally), hooks for agents other than Claude Code, and a size budget for all snapshots together.
+- **Not covered yet:** `push --force` (the remote cannot be restored locally), hooks for agents other than Claude Code, and a size budget for all snapshots together. These are now planned or open in [Next — toward 1.0](#next--toward-10).
 
 ### Phase 3 — Cleanup for parallel agent work (0.7.0) — released
 
@@ -122,7 +122,7 @@ This is the core of the positioning.
 All of them use the same JSON contract.
 
 1. **Agent Skill** — implemented. `skills/gitflash/SKILL.md` ships in the gem and explains when to use gitflash, the envelope, the plan → `--yes` flow and `undo`. `gitflash skill install [--scope user|project | --path DIR]` copies it into an agent's skills directory (default `~/.claude/skills`); `gitflash skill show` prints it. Works in any agent that runs shell commands.
-2. **MCP server — `gitflash mcp`** — implemented. Elicitation asks the user first when the client supports it (2 minute limit, `--no-elicitation` to turn it off); the token flow is the fallback. Tools as built: read-only `list_branches`, `list_worktrees`, `list_pickable_commits`, `list_snapshots`; additive `add_worktree`, `cherry_pick_commits`, `cherry_pick_control`, `mark_branches`, `save_snapshot`; destructive `delete_branches`, `clean_branches`, `reset_branch`, `remove_worktrees`, `move_worktree`, `undo`. `branch_report` is covered by `list_branches`; `list_commits` is not built. Each tool runs the CLI with `--json` in a child process. The original plan:
+2. **MCP server — `gitflash mcp`** — implemented. Elicitation asks the user first when the client supports it (2 minute limit, `--no-elicitation` to turn it off); the token flow is the fallback. Tools as built: read-only `list_branches`, `list_worktrees`, `list_pickable_commits`, `list_snapshots`; additive `add_worktree`, `cherry_pick_commits`, `cherry_pick_control`, `mark_branches`, `save_snapshot`; destructive `delete_branches`, `clean_branches`, `reset_branch`, `remove_worktrees`, `move_worktree`, `undo`. `branch_report` is covered by `list_branches`; `list_commits` is not built (see the open decisions in [Next — toward 1.0](#next--toward-10)). Each tool runs the CLI with `--json` in a child process. The original plan:
    - Uses stdio and the official `mcp` Ruby gem, loaded only when `gitflash mcp` runs.
    - Works only on the repository in its working directory; tools take no `repo_path`.
    - Read-only tools (`read_only_hint: true`): `list_branches`, `branch_report`, `list_worktrees`, `list_commits`, `list_pickable_commits`, `list_snapshots`.
@@ -132,7 +132,9 @@ All of them use the same JSON contract.
    - Every destructive call snapshots first, so `undo` is always available. Sampling and roots are not used (deprecated in the 2026-07-28 specification).
 3. **Claude Code plugin** — implemented. `.claude-plugin/plugin.json` declares the skill (`skills/`), the MCP server (`gitflash mcp`) and the hook from phase 2 (PreToolUse and PostToolUse, snapshot mode) inline, so the repository root needs no `.mcp.json` or `hooks/`; `.claude-plugin/marketplace.json` lists it. Installed with `/plugin marketplace add Kleanthismits/git_flash` and `/plugin install gitflash@gitflash`.
 
-### Phase 5 — Distribution and codebase (0.9.0) — implemented, in beta (0.9.0.beta2)
+### Phase 5 — Distribution and codebase (0.9.0) — implemented, in beta
+
+0.9.0.beta1 and 0.9.0.beta2 are released. beta2 has no change to gitflash itself, only to dependencies and CI.
 
 - **Trusted publishing** — implemented. `.github/workflows/release.yml` runs on a `v*` tag push: it checks the tag against `Gitflash::VERSION`, runs RSpec and publishes with `rubygems/release-gem` (`id-token: write`, `release` environment). rubygems.org must list the repository, `release.yml` and the `release` environment as a trusted publisher.
 - **Dependabot** for Bundler and GitHub Actions — done before this phase (`.github/dependabot.yml`).
@@ -142,7 +144,22 @@ All of them use the same JSON contract.
 
 ### Next — toward 1.0
 
+**What 1.0 means.** 1.0 is a promise to agents: the JSON contract does not change in a way that breaks them. Before 1.0:
+
+- Release 0.9.0 final.
+- Write the contract stability rule. Schema version 1 is frozen at 1.0: new commands, new optional fields, new `status` values and new `error.code` values are allowed; removing or renaming a field, changing a field's type, or changing an exit code requires `schema: 2`. Document the rule next to `schema/v1.json` and in the Skill.
+- Ship the items below.
+
+**Planned:**
+
+- **Hooks for other agents** — not started. The hook from phase 2 works only for Claude Code (`gitflash hook claude`). Other agent CLIs, such as Codex CLI, Gemini CLI and Cursor, have their own pre-command hooks. Supporting them is standard 2 applied to the whole niche: "plain git, any agent". Each agent gets its own `gitflash hook <agent>` adapter that maps the agent's hook input and output to the existing rules; the rules and the snapshots stay shared. Start with the agent whose hook format is closest to Claude Code's, after checking each agent's current hook documentation.
+- **Snapshot size budget** — not started. The hook saves a snapshot before every destructive git command, so snapshots grow without limit; only a manual `gc --older-than DAYS` removes them. Add a budget (count, age or size, set in `.gitflash.yml`) that gitflash applies after it saves a snapshot, always keeping the latest snapshots so `undo` keeps working.
 - **Homebrew formula** — not started. A gem is installed for one Ruby: in a repository whose `.ruby-version` names another Ruby, rbenv and similar managers find no `gitflash`. An agent runs gitflash in whatever repository it works in, and the Claude Code plugin starts `gitflash mcp` and the hook the same way, so a missing command makes them fail. A formula installs gitflash with Homebrew's own Ruby and its gems in one place, so one `gitflash` stays on `PATH` whatever Ruby a project uses. Install with `brew install` from a tap first (`Kleanthismits/homebrew-tap`); homebrew-core asks for a project with more users. The release workflow can update the formula's URL and sha256 on each `v*` tag. RubyGems stays the main channel and covers platforms Homebrew does not.
+
+**Open decisions** (decide before 1.0, then move each to Planned, Deferred or Out of scope):
+
+- **`push --force` in the hook.** A snapshot cannot restore a remote, so `snapshot` mode cannot protect it. The hook could still warn in `snapshot` mode and ask or block in `ask` and `deny` mode, and save the overwritten remote tip so it can be pushed back. Or `push --force` goes to Out of scope.
+- **`list_commits` MCP tool.** Planned in phase 4, not built. Agents can run `git log` themselves, which suggests dropping it under "Generic git access" in Out of scope; keep it only if an agent flow needs commits in the JSON envelope (for example, choosing a target for `reset_branch`).
 
 ### Deferred
 
