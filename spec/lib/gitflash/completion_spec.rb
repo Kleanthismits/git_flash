@@ -169,7 +169,47 @@ RSpec.describe Gitflash::Completion, :git_repo do
     end
   end
 
-  describe 'zsh and fish completion' do
+  describe 'zsh completion' do
+    # Runs the zsh function through spec/support/zsh_completion_driver.zsh and returns the
+    # candidates as they would stand on the command line
+    def complete_zsh(*words)
+      Dir.mktmpdir do |dir|
+        script = File.join(dir, '_gitflash')
+        File.write(script, tree.script('zsh'))
+        driver = File.expand_path('../../support/zsh_completion_driver.zsh', __dir__)
+        stdout, status = Open3.capture2('zsh', '-f', driver, script, *words)
+        raise "zsh failed: #{status}" unless status.success?
+
+        stdout.split("\n")
+      end
+    end
+
+    before { skip 'zsh is not installed' unless available?('zsh') }
+
+    it 'completes commands, subcommands of an alias, branches and options' do
+      expect([complete_zsh('wo'), complete_zsh('wt', 're'), complete_zsh('delete', 'feat'),
+              complete_zsh('wt', 'add', '--fr')])
+        .to eq([['worktree'], ['remove'], ['feature-one'], ['--from']])
+    end
+
+    it 'completes the values of an option, after it and in --switch=value' do
+      expect([complete_zsh('mark', '--owner', ''), complete_zsh('mark', '--owner=ag'),
+              complete_zsh('hook', 'install', '--scope='),
+              complete_zsh('wt', 'add', '--from=feat'),
+              complete_zsh('skill', 'install', '--path=')])
+        .to eq([%w[agent human], ['--owner=agent'],
+                %w[--scope=local --scope=project --scope=user],
+                ['--from=feature-one'], ['<files -/>']])
+    end
+
+    it 'offers nothing for a --switch= value it cannot complete, and reads past it' do
+      expect([complete_zsh('snapshot', '--message='),
+              complete_zsh('checkout', '--confirm=T', 'feat')])
+        .to eq([[], ['feature-one']])
+    end
+  end
+
+  describe 'fish completion' do
     # fish completes a command line itself with `complete -C`; candidates are "word<TAB>text"
     def complete_fish(line)
       Dir.mktmpdir do |dir|
@@ -191,6 +231,18 @@ RSpec.describe Gitflash::Completion, :git_repo do
               complete_fish('gitflash wt add --from feat'),
               complete_fish('gitflash pick main feat')])
         .to eq([['remove'], ['feature-one'], %w[agent human], ['--from'], ['feature-one'], []])
+    end
+
+    it 'completes --switch=value, shells, directories and an argument after a value in fish' do
+      skip 'fish is not installed' unless available?('fish')
+
+      Dir.mkdir('sub')
+      lines = ['gitflash hook install --scope=', 'gitflash wt add --from=feat',
+               'gitflash checkout --confirm=T feat', 'gitflash completion ',
+               'gitflash skill install --path ']
+      expect(lines.map { |line| complete_fish(line).sort })
+        .to eq([%w[--scope=local --scope=project --scope=user], ['--from=feature-one'],
+                ['feature-one'], %w[bash fish zsh], ['sub/']])
     end
   end
 

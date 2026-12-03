@@ -228,3 +228,8 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 ## [Unreleased]
 
 - Fix: a global option written before the command (`gitflash --dry-run checkout main`, `gitflash --json delete x`) printed the command's help with exit 0 and ran nothing. The command now runs as if the option came after it, so an unknown branch is reported as `unknown_branch` with exit 2
+
+Fixes to shell completion, found by testing it in real shells:
+
+- bash: load completion with `eval "$(gitflash completion bash)"`. The `source <(gitflash completion bash)` line in the README and in `gitflash help completion` loaded nothing in bash 3.2, the bash that ships with macOS, and gave no error. Replace that line in `~/.bashrc`
+- zsh: `--switch=value` in one word now completes the value (`hook install --scope=<Tab>`, `wt add --from=<Tab>`); it offered nothing before

@@ -19,11 +19,20 @@ _gitflash() {
   [[ $cmd == <%= from %> ]] && cmd=<%= to %>
 <% end -%>
   case $cmd in (<%= tree.groups.join('|') %>) if ((n > 0)); then cmd="$cmd ${found[2]}"; n=$((n - 1)); fi ;; esac
+  # --switch=value in one word: complete the value, and keep --switch= on the command line
+  local joined=0
+  if [[ $PREFIX == --*=* ]]; then
+    case ${PREFIX%%=*} in
+      (<%= tree.value_switches.join('|') %>) prev=${PREFIX%%=*}; compset -P '--[^=]#='; joined=1 ;;
+    esac
+  fi
   case "$cmd $prev" in
 <% value_cases.each do |pattern, value| -%>
     (<%= pattern %>) <%= zsh_action(value) %>; return ;;
 <% end -%>
   esac
+  # a value this command has no completion for: offer nothing rather than arguments
+  ((joined)) && return
   if [[ $PREFIX == -* ]]; then
     items=(<%= described_options(tree.global_options) %>)
     case $cmd in
