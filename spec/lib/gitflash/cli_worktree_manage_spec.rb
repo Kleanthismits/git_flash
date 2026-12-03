@@ -145,6 +145,14 @@ RSpec.describe Gitflash::Cli, :git_repo do
 
     def remove(*args) = run_cli('wt', 'remove', *args, '--json')
 
+    it 'takes --dry-run before the command or before the subcommand' do
+      [%w[--json --dry-run wt remove feat], %w[wt --json --dry-run remove feat]].each do |args|
+        expect(run_cli(*args).json).to include('command' => 'worktree remove',
+                                               'status' => 'planned', 'dry_run' => true)
+      end
+      expect(File.directory?(wt_path('feat'))).to be(true)
+    end
+
     it 'refuses a name that is one worktree\'s path and another one\'s branch' do
       inside = File.join(File.realpath(Dir.pwd), 'feat')
       run_cli('wt', 'add', 'other', '--path', inside)
