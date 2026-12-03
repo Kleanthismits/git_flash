@@ -134,7 +134,7 @@ All of them use the same JSON contract.
 
 ### Phase 5 — Distribution and codebase (0.9.0) — implemented, in beta
 
-0.9.0.beta1 is released. 0.9.0.beta2 is prepared on `main` but not tagged, so it is not published. It has no change to gitflash itself, only to dependencies and CI.
+0.9.0.beta1 and 0.9.0.beta2 are released. beta2 has no change to gitflash itself, only to dependencies and CI.
 
 - **Trusted publishing** — implemented. `.github/workflows/release.yml` runs on a `v*` tag push: it checks the tag against `Gitflash::VERSION`, runs RSpec and publishes with `rubygems/release-gem` (`id-token: write`, `release` environment). rubygems.org must list the repository, `release.yml` and the `release` environment as a trusted publisher.
 - **Dependabot** for Bundler and GitHub Actions — done before this phase (`.github/dependabot.yml`).
@@ -146,7 +146,7 @@ All of them use the same JSON contract.
 
 **What 1.0 means.** 1.0 is a promise to agents: the JSON contract does not change in a way that breaks them. Before 1.0:
 
-- Release 0.9.0 final. Either tag 0.9.0.beta2 first or go from beta1 to 0.9.0 directly, since beta2 changes nothing in gitflash.
+- Release 0.9.0 final.
 - Write the contract stability rule. Schema version 1 is frozen at 1.0: new commands, new optional fields, new `status` values and new `error.code` values are allowed; removing or renaming a field, changing a field's type, or changing an exit code requires `schema: 2`. Document the rule next to `schema/v1.json` and in the Skill.
 - Ship the items below.
 
