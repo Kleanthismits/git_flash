@@ -10,7 +10,7 @@ verified_at: 6fad98e plus shell completion (phase 5)
 
 # CLI
 
-Thor entry point. Code: `Cli`, plus `HookCli` for the `hook` subcommand. `Cli.start` overrides Thor's: a `Thor::Error` (bad option, unknown command) is an `invalid_usage` error with exit 2, printed by `UsageReport` (JSON envelope with `--json`). Before dispatch, `Cli.command_first` moves global options written before the command to just after it (`--dry-run checkout main` runs `checkout main --dry-run`); without it Thor read the option as the command and printed help with exit 0.
+Thor entry point. Code: `Cli`, plus `HookCli` for the `hook` subcommand. `Cli.start` overrides Thor's: a `Thor::Error` (bad option, unknown command) is an `invalid_usage` error with exit 2, printed by `UsageReport` (JSON envelope with `--json`). Before dispatch, `Cli.command_first` moves global options written before the command to the end of the line, before any `--` (`--dry-run checkout main` runs `checkout main --dry-run`); without it Thor read the option as the command and printed help with exit 0. At the end, a bare boolean switch has no word after it, so a branch named `false` or `t` is never read as its value. A boolean word right after a leading boolean switch (`--json false`) stays with it.
 
 ## Why this shape
 

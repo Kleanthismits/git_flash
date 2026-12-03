@@ -24,13 +24,17 @@ module Gitflash
 
     # Thor reads the first word as the command, so `gitflash --dry-run checkout main` printed
     # the help for checkout and ran nothing. Global options given before the command move to
-    # just after it, where Thor reads them. A line that starts with a mapped switch
+    # the end of the line (before `--`), where Thor reads them. At the end a bare boolean
+    # switch has no word after it to take as its value, so `--dry-run delete false` cannot
+    # read the branch `false` as `--dry-run false`. A line that starts with a mapped switch
     # (`--version`) or a help switch, or that names no command, is left as it is.
     def self.command_first(args)
       count = leading_options(args)
       return args if count.nil? || count.zero? || count >= args.size
 
-      [args[count], *args.first(count), *args.drop(count + 1)]
+      rest = args.drop(count)
+      split = rest.index('--') || rest.size
+      [*rest.first(split), *args.first(count), *rest.drop(split)]
     end
 
     # How many words at the start of args are global options and their values; nil when one
@@ -41,15 +45,32 @@ module Gitflash
         switch = args[index]
         return nil if map.key?(switch) || Thor::HELP_MAPPINGS.include?(switch)
 
-        index += value_switches.include?(switch) ? 2 : 1
+        index += takes_next_word?(switch, args[index + 1]) ? 2 : 1
       end
       index
     end
+
+    # Whether Thor reads the word after switch as its value: always for `--confirm TOKEN`,
+    # and for a boolean switch only when the word spells a boolean (`--json false`)
+    def self.takes_next_word?(switch, word)
+      value_switches.include?(switch) ||
+        (boolean_switches.include?(switch) && BOOLEAN_WORDS.include?(word))
+    end
+
+    BOOLEAN_WORDS = %w[true TRUE t T false FALSE f F].freeze
 
     # Global switches that take a value as the next word (`--confirm TOKEN`)
     def self.value_switches
       class_options.values.reject(&:boolean?)
                    .flat_map { |option| [option.switch_name, *option.aliases] }
+    end
+
+    # Global boolean switches, with the `--no-` and `--skip-` forms Thor accepts
+    def self.boolean_switches
+      class_options.values.select(&:boolean?).flat_map do |option|
+        name = option.switch_name.delete_prefix('--')
+        [option.switch_name, *option.aliases, "--no-#{name}", "--skip-#{name}"]
+      end
     end
 
     def self.exit_on_failure?

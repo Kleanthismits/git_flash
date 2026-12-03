@@ -49,7 +49,26 @@ RSpec.describe Gitflash::Cli, :git_repo do
 
     it 'keeps the value of an option that takes one' do
       expect(described_class.command_first(%w[--confirm TOKEN -y delete feature]))
-        .to eq(%w[delete --confirm TOKEN -y feature])
+        .to eq(%w[delete feature --confirm TOKEN -y])
+    end
+
+    it 'does not read a branch named like a boolean as the value of a moved switch' do
+      git('branch', 'false')
+      run = run_cli('-y', '--dry-run', 'delete', 'false', 'feature')
+      expect(run).to have_attributes(status: 0, stdout: "Would delete:\n* false\n* feature\n")
+      expect(branch_names).to include('false', 'feature')
+    end
+
+    it 'reads a boolean word after a leading switch as its value' do
+      expect(described_class.command_first(%w[--json false --no-dry-run t checkout main]))
+        .to eq(%w[checkout main --json false --no-dry-run t])
+      run = run_cli('--json', 'false', 'checkout', 'nope')
+      expect(run).to have_attributes(status: 2, stdout: '', stderr: "Unknown branch 'nope'\n")
+    end
+
+    it 'keeps the moved options before --' do
+      expect(described_class.command_first(%w[--dry-run delete -- -odd]))
+        .to eq(%w[delete --dry-run -- -odd])
     end
 
     it 'leaves --version, help switches and a line without a command alone' do
