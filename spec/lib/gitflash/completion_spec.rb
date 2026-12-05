@@ -177,8 +177,9 @@ RSpec.describe Gitflash::Completion, :git_repo do
         script = File.join(dir, '_gitflash')
         File.write(script, tree.script('zsh'))
         driver = File.expand_path('../../support/zsh_completion_driver.zsh', __dir__)
-        stdout, status = Open3.capture2('zsh', '-f', driver, script, *words)
-        raise "zsh failed: #{status}" unless status.success?
+        stdout, stderr, status = Open3.capture3('zsh', '-f', driver, script, *words)
+        # _gitflash may return nonzero for no match; an error in it shows on stderr
+        raise "zsh failed: #{status} #{stderr}" unless status.success? && stderr.empty?
 
         stdout.split("\n")
       end

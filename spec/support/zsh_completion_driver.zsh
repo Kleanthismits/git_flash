@@ -18,4 +18,5 @@ compset() {
 }
 source "$1"; shift
 words=(gitflash "$@"); CURRENT=$#words; PREFIX=${words[-1]}; IPREFIX=''
+# a return of 1 means no match; an error in _gitflash prints to stderr, which the spec checks
 _gitflash || true
