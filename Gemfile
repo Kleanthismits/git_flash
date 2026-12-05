@@ -13,7 +13,7 @@ group :development do
   gem 'rspec', '~> 3.0'
   gem 'rubocop', '~> 1.92'
   gem 'rubocop-performance', '~> 1.21'
-  gem 'rubocop-rspec', '~> 3.5'
+  gem 'rubocop-rspec', '~> 3.11'
   gem 'simplecov'
   gem 'simplecov-lcov'
 end
