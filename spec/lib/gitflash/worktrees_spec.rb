@@ -17,6 +17,16 @@ RSpec.describe Gitflash::Worktrees, :git_repo do
     )
   end
 
+  it 'names the branches checked out in any worktree, missing ones too, as list does' do
+    git('worktree', 'add', '-q', '-b', 'feat', File.join(outside, 'feat'))
+    git('worktree', 'add', '-q', '--detach', File.join(outside, 'det'))
+    git('worktree', 'add', '-q', '-b', 'gone', File.join(outside, 'gone'))
+    FileUtils.rm_rf(File.join(outside, 'gone'))
+
+    expect(worktrees.checked_out_branches).to eq(%w[main feat gone])
+    expect(worktrees.checked_out_branches).to eq(worktrees.list.filter_map(&:branch))
+  end
+
   it 'maps branches checked out in other worktrees that still exist' do
     git('worktree', 'add', '-q', '-b', 'feat', File.join(outside, 'feat'))
     git('worktree', 'add', '-q', '--detach', File.join(outside, 'det'))

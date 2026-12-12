@@ -37,7 +37,7 @@ module Gitflash
       end
 
       def checked_out
-        Worktrees.new(repo: repo).list.filter_map(&:branch)
+        Worktrees.new(repo: repo).checked_out_branches
       end
 
       def protected?(branch)

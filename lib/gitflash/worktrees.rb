@@ -22,6 +22,10 @@ module Gitflash
              .to_h { |r| [r['branch'].delete_prefix(Repo::HEADS), r['worktree']] }
     end
 
+    # Branch names checked out in any worktree, missing ones too: one `git worktree list`, where
+    # `list` also works out merge status and runs `git status` in every worktree
+    def checked_out_branches = records.filter_map { |r| r['branch']&.delete_prefix(Repo::HEADS) }
+
     # How `add` will get the branch: an existing local branch, a new local branch that tracks
     # origin/<branch>, or a new branch (from HEAD or `start`)
     def source_for(branch)

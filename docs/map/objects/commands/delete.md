@@ -18,7 +18,7 @@ Destructive, so protected names, plan, confirm, a branch snapshot, and a result 
 
 ## Shape
 
-- Protected: current, default, `main`, `master`, `develop`, `development`, `trunk`, `release/*` (`Protection::NAMES` / `PATTERNS`), `protected` patterns from [[config]], branches checked out in a worktree: rule in `Protection` ([[cleanup]]) (`delete.rb`, `37-39`). Refusal code `protected_branch` (`delete.rb`).
+- Protected: current, default, `main`, `master`, `develop`, `development`, `trunk`, `release/*` (`Protection::NAMES` / `PATTERNS`), `protected` patterns from [[config]], branches checked out in a worktree, read with [[worktrees]] `checked_out_branches` (one `git worktree list`): rule in `Protection` ([[cleanup]]) (`delete.rb`, `37-39`). Refusal code `protected_branch` (`delete.rb`).
 - `-d` unless `--force` then `-D` (`lib/gitflash/repo.rb`).
 - Flow: validate, plan, dry-run, `ui.confirm?`, snapshot, delete each, report (`delete.rb`).
 - Snapshot scope `branches` for the named branches (`delete.rb`). `undo:` set only when something was deleted (`delete.rb`).
