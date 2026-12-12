@@ -7,9 +7,7 @@ gemspec
 gem 'rake', '~> 13.0'
 
 group :development do
-  gem 'awesome_print'
   gem 'json_schemer', '~> 2.4'
-  gem 'pry', '~> 0.16.1'
   gem 'rspec', '~> 3.0'
   gem 'rubocop', '~> 1.93'
   gem 'rubocop-performance', '~> 1.21'
