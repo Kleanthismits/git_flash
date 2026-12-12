@@ -22,6 +22,10 @@ module Gitflash
              .to_h { |r| [r['branch'].delete_prefix(Repo::HEADS), r['worktree']] }
     end
 
+    # Branch names checked out in any worktree, missing ones too: one `git worktree list`, where
+    # `list` also works out merge status and runs `git status` in every worktree
+    def checked_out_branches = records.filter_map { |r| r['branch']&.delete_prefix(Repo::HEADS) }
+
     # How `add` will get the branch: an existing local branch, a new local branch that tracks
     # origin/<branch>, or a new branch (from HEAD or `start`)
     def source_for(branch)
@@ -98,11 +102,7 @@ module Gitflash
     # The third value of capture is whether git succeeded
     def ref?(full_name) = @bash.capture('git', 'show-ref', '--verify', '--quiet', full_name)[2]
 
-    def run(*)
-      stdout, stderr, success = @bash.capture('git', *)
-      Result.new(success: success,
-                 output: [stdout, stderr].map(&:strip).reject(&:empty?).join("\n"))
-    end
+    def run(*) = Result.of(*@bash.capture('git', *))
 
     def records
       output = @bash.exec('git', 'worktree', 'list', '--porcelain', '-z')

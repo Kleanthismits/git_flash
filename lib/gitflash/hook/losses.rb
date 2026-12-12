@@ -18,7 +18,8 @@ module Gitflash
       end
 
       def ignored_note(target)
-        files = ignored_files(target.dir)
+        # The same listing `wt remove` warns with, so the two never disagree on what is lost
+        files = Worktrees.new(repo: Repo.new).ignored(target.dir)
         return nil if files.empty?
 
         "`#{target.command}` also deletes ignored files in #{target.dir}, which no snapshot " \
@@ -30,16 +31,6 @@ module Gitflash
 
         "Snapshot #{snapshot.id} left out untracked files over 50 MB, which cannot be restored: " \
           "#{listing(snapshot.skipped_files)}."
-      end
-
-      # Ignored files and directories git reports in the directory (a whole ignored directory is
-      # one entry)
-      def ignored_files(dir)
-        stdout, _stderr, success = Git::BashCommand.capture(
-          'git', '-C', dir, 'ls-files', '-z', '--others', '--ignored', '--exclude-standard',
-          '--directory'
-        )
-        success ? stdout.split("\0") : []
       end
 
       def listing(files)

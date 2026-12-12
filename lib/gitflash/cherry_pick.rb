@@ -111,10 +111,6 @@ module Gitflash
       success ? stdout.strip : ''
     end
 
-    def run(*)
-      stdout, stderr, success = @bash.capture('git', *, env: ENV_NO_EDITOR)
-      Result.new(success: success,
-                 output: [stdout, stderr].map(&:strip).reject(&:empty?).join("\n"))
-    end
+    def run(*) = Result.of(*@bash.capture('git', *, env: ENV_NO_EDITOR))
   end
 end

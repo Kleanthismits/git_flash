@@ -137,10 +137,6 @@ module Gitflash
            .each_line(chomp: true).to_set { |ref| ref.delete_prefix(HEADS) }
     end
 
-    def run(*)
-      stdout, stderr, success = @bash.capture(*)
-      Result.new(success: success,
-                 output: [stdout, stderr].map(&:strip).reject(&:empty?).join("\n"))
-    end
+    def run(*) = Result.of(*@bash.capture(*))
   end
 end

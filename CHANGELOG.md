@@ -231,6 +231,8 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 - Fix: the Claude Code hook's early exit for commands without `git` checked the whole hook input, so a project path or transcript path containing "git" defeated it. It now checks only the command, and sends any command with quotes, escapes, expansions or globs through the full check, since those can spell git without the word (`g''it`). Plain commands without `git` return in about 0.13 s instead of 0.4 s
 - Fix: `clean --stale DAYS` and `wt clean --stale DAYS` read a number with a leading 0 as octal, so `--stale 010` selected branches idle for 8 days and `--stale 08` was refused. DAYS is now read in base 10, as `gc --older-than` already was
 - Fix: `undo` of a snapshot taken in a repository with no commits and no files said it would restore files and then changed nothing. Its plan now says there are no files to restore
+- `delete` and `clean` find checked-out branches with one `git worktree list` instead of working out merge status and running `git status` in every worktree
+- Development only: removed the unused `awesome_print` and `pry` gems; one helper builds a git result instead of four copies; the hook's note about ignored files uses the same listing as `wt remove`; a spec covers writing settings through a symbolic link
 - Fix: a global option written before the command (`gitflash --dry-run checkout main`, `gitflash --json delete x`) printed the command's help with exit 0 and ran nothing. The command now runs as if the option came after it, so an unknown branch is reported as `unknown_branch` with exit 2
 
 Fixes to shell completion, found by testing it in real shells:
