@@ -180,6 +180,30 @@ RSpec.describe Gitflash::Cli, :git_repo do
       expect([stdout, status.exitstatus]).to eq(['', 0])
     end
 
+    # Runs bin/gitflash hook claude; returns whether the rest of gitflash was loaded
+    def hook_path(command)
+      bin = File.expand_path('../../../bin/gitflash', __dir__)
+      lib = File.expand_path('../../../lib', __dir__)
+      input = JSON.generate(tool_name: 'Bash', cwd: '/code/git_repo', transcript_path: '/git.jsonl',
+                            tool_input: { command: command })
+      Dir.mktmpdir do |dir|
+        probe = File.join(dir, 'probe.rb')
+        File.write(probe, 'at_exit { $stderr.print(defined?(Gitflash::Cli) ? "loaded" : "fast") }')
+        _stdout, stderr, _status = Open3.capture3(RbConfig.ruby, '-I', lib, '-r', probe, bin,
+                                                  'hook', 'claude', stdin_data: input)
+        stderr[/(loaded|fast)\z/]
+      end
+    end
+
+    it 'exits early when only the paths in the input mention git' do
+      expect(hook_path('ls -la | wc -l')).to eq('fast')
+    end
+
+    it 'takes the full path for commands that can spell git without the word' do
+      ["g''it reset --hard", 'g\\it reset --hard', '$G reset --hard', '/usr/bin/g?t reset',
+       'GIT reset --hard'].each { |command| expect(hook_path(command)).to eq('loaded') }
+    end
+
     it 'never fails the agent on bad input' do
       allow($stdin).to receive(:read).and_return('not json')
       expect(run_cli('hook', 'claude'))

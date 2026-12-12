@@ -27,9 +27,7 @@ module Gitflash
       end
 
       # Taken in this worktree; snapshots from before worktree_path was recorded count too
-      def own?(snapshot)
-        snapshot.worktree_path.nil? || snapshot.worktree_path == repo.toplevel
-      end
+      def own?(snapshot) = snapshot.worktree_path.nil? || snapshot.worktree_path == repo.toplevel
 
       # A snapshot of a worktree that is gone is restored by adding the worktree again
       def build_restore(snapshot)
@@ -101,6 +99,7 @@ module Gitflash
 
       def nothing_to_undo(plan)
         text = "Nothing to undo: the repository already matches snapshot #{plan[:snapshot]}"
+        text = "#{text}, except:\n#{describe(plan)}" if plan[:skipped]&.any?
         ui.report(status: 'noop', plan: plan, result: { snapshot: plan[:snapshot] }, text: text)
       end
 
@@ -110,7 +109,7 @@ module Gitflash
       end
 
       def describe(plan)
-        lines = plan[:branches].map { |change| branch_line(change) }
+        lines = branch_lines(plan)
         if plan[:recreate_worktree]
           lines << "* add worktree #{TerminalText.line(plan[:recreate_worktree])} again"
         end
@@ -125,20 +124,25 @@ module Gitflash
         lines
       end
 
+      def skipped_line(skip)
+        "* leave #{skip[:branch]} alone: checked out in #{TerminalText.line(skip[:worktree])}; " \
+          "to move it back, run there: git reset --keep #{skip[:to]}"
+      end
+
+      def branch_lines(plan) = [*plan[:branches], *plan[:skipped]].map { |c| branch_line(c) }
+
       def branch_line(change)
+        return skipped_line(change) if change[:worktree]
+
         target = change[:to][0, 7]
         return "* recreate #{change[:branch]} at #{target}" unless change[:from]
 
         "* move #{change[:branch]} back to #{target}"
       end
 
-      def head_line(head)
-        "* switch HEAD from #{short(head[:from])} to #{short(head[:to])}"
-      end
+      def head_line(head) = "* switch HEAD from #{short(head[:from])} to #{short(head[:to])}"
 
-      def short(ref)
-        ref.to_s.match?(/\A\h{40}\z/) ? ref[0, 7] : ref.to_s
-      end
+      def short(ref) = ref.to_s.match?(/\A\h{40}\z/) ? ref[0, 7] : ref.to_s
     end
   end
 end

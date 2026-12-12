@@ -111,6 +111,62 @@ RSpec.describe Gitflash::Restore, :git_repo do
     expect(File.read('later.txt')).to eq("new\n")
   end
 
+  it 'leaves a branch checked out in another worktree alone and lists it as skipped' do
+    Dir.mktmpdir do |dir|
+      wt = File.join(dir, 'wt')
+      git('worktree', 'add', '-q', wt, 'feature')
+      snapshot = snapshots.create(reason: 'test', scope: %w[branches])
+      old = head_sha
+      Dir.chdir(wt) { commit_file('in-wt') }
+      feature_tip = git('rev-parse', 'feature').strip
+      commit_file('c')
+
+      result = restore(snapshot)
+      expect(result.plan[:skipped])
+        .to eq([{ branch: 'feature', to: old, worktree: File.realpath(wt) }])
+      expect(result.plan[:branches].map { |change| change[:branch] }).to eq(%w[main])
+      expect(result.apply).to be_nil
+      expect(git('rev-parse', 'feature').strip).to eq(feature_tip)
+      expect(head_sha).to eq(old)
+    end
+  end
+
+  it 'detaches HEAD at the saved commit when another worktree has its branch checked out' do
+    Dir.mktmpdir do |dir|
+      snapshot = snapshots.create(reason: 'test')
+      saved = head_sha
+      git('switch', '-q', 'feature')
+      wt = File.join(dir, 'wt')
+      git('worktree', 'add', '-q', wt, 'main')
+      Dir.chdir(wt) { commit_file('in-wt') }
+
+      result = restore(snapshot)
+      expect(result.plan[:skipped].map { |skip| skip[:branch] }).to eq(%w[main])
+      expect(result.plan[:head]).to eq(from: 'feature', to: saved)
+      expect(result.apply).to be_nil
+      expect(git('rev-parse', '--abbrev-ref', 'HEAD')).to eq("HEAD\n") # detached
+      expect([head_sha, git('status', '--porcelain')]).to eq([saved, ''])
+    end
+  end
+
+  it 'lists skipped branches in the plan for bringing back a removed worktree' do
+    Dir.mktmpdir do |dir|
+      feat = File.join(dir, 'feat')
+      third = File.join(dir, 'third')
+      git('worktree', 'add', '-q', '-b', 'feat', feat)
+      git('worktree', 'add', '-q', '--detach', third)
+      snapshot = Dir.chdir(feat) { snapshots.create(reason: 'test') }
+      commit_file('c')
+      git('worktree', 'remove', feat)
+
+      plan = Dir.chdir(third) do
+        Gitflash::WorktreeRevival.new(snapshots.find(snapshot.id), repo: Gitflash::Repo.new).plan
+      end
+      expect(plan[:skipped].map { |skip| skip[:branch] }).to eq(%w[main])
+      expect(plan[:branches].map { |change| change[:branch] }).not_to include('main')
+    end
+  end
+
   it 'has an empty plan when nothing changed' do
     expect(restore(snapshots.create(reason: 'test'))).to be_empty
   end

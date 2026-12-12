@@ -17,6 +17,7 @@ Every feature must pass this test: *does it make git safer or easier for agents 
 | jj (Jujutsu) | Operation log and `jj undo` | Requires adopting a new version control tool |
 | GitButler | MCP server, Claude Code hooks, virtual branches | Requires the GitButler app and its branch model |
 | agentjj | Git layer for agents with checkpoints and undo | Archived in February 2026 |
+| `holasoymalva/claude-code-rewind` | Snapshots of Claude Code session file changes in its own store (SQLite and file copies), timeline, diff and rollback (Python, alpha) | Its README documents no snapshots before git commands run through the shell, no branches or stashes, no MCP server or JSON output; little adoption |
 | Claude Code checkpoints | Undo for Claude's file edits | Changes made through shell commands and by most subagents |
 
 Undo on its own is not unique. What no tool covers is **undo for plain git, with nothing new to adopt, for the operations agent harnesses do not track**: Claude Code's documentation states that changes made by shell commands (such as `git reset --hard` or `git branch -D`) cannot be undone with `/rewind`.
@@ -185,6 +186,7 @@ Human-only features that other tools already cover well:
 - [Official Git MCP server](https://github.com/modelcontextprotocol/servers/tree/main/src/git)
 - [selfagency/git-mcp](https://github.com/selfagency/git-mcp)
 - [agentjj](https://github.com/2389-research/agentjj)
+- [holasoymalva/claude-code-rewind](https://github.com/holasoymalva/claude-code-rewind)
 - [GitButler AI integration](https://docs.gitbutler.com/features/ai-integration/ai-overview)
 - [jj (Jujutsu)](https://github.com/jj-vcs/jj) and [jj for AI coding agents](https://www.panozzaj.com/blog/2025/11/22/avoid-losing-work-with-jujutsu-jj-for-ai-coding-agents/)
 - [Claude Code checkpointing](https://code.claude.com/docs/en/checkpointing)

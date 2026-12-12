@@ -10,10 +10,12 @@ module Gitflash
       @bash = bash
     end
 
-    # { branches: [{branch, from, to}], head: {from, to} | nil, worktree: bool, stashes: [sha] }
+    # { branches: [{branch, from, to}], skipped: [{branch, to, worktree}], head: {from, to} | nil,
+    #   worktree: bool, stashes: [sha] }
     def plan
       @plan ||= {
-        branches: @snapshot.scope?('branches') ? branch_changes : [],
+        branches: branch_plan.first,
+        skipped: branch_plan.last,
         head: @snapshot.scope?('head') ? head_change : nil,
         worktree: @snapshot.scope?('worktree') && worktree_differs?,
         stashes: @snapshot.scope?('stashes') ? missing_stashes : []
@@ -36,9 +38,7 @@ module Gitflash
 
     private
 
-    def steps
-      branch_steps + head_steps + worktree_steps + stash_steps
-    end
+    def steps = branch_steps + head_steps + worktree_steps + stash_steps
 
     def branch_steps
       plan[:branches].map do |change|
@@ -52,7 +52,7 @@ module Gitflash
     def head_steps
       return [] unless plan[:head]
 
-      branch = @snapshot.head[:branch]
+      branch = head_branch
       sha = @snapshot.head[:sha]
       if @snapshot.scope?('worktree')
         detach = ['update-ref', '--no-deref', 'HEAD', sha]
@@ -75,15 +75,30 @@ module Gitflash
       plan[:stashes].reverse.map { |sha| ['stash', 'store', '-m', 'gitflash undo', sha] }
     end
 
-    def target_worktree
-      @snapshot.worktree || @snapshot.head[:sha]
-    end
+    def target_worktree = @snapshot.worktree || @snapshot.head[:sha]
 
     def target_index
       return @snapshot.index if @snapshot.index
 
       @snapshot.worktree ? @snapshot.head[:sha] : target_worktree
     end
+
+    # A branch checked out in another worktree is left alone: moving it there would leave that
+    # worktree's files behind its new tip, and update-ref does not refuse like `branch -f` does
+    def branch_plan
+      @branch_plan ||= begin
+        changes = @snapshot.scope?('branches') ? branch_changes : []
+        skipped, branches = changes.partition { |c| elsewhere.key?(c[:branch]) }
+        [branches, skipped.map { |c| c.slice(:branch, :to).merge(worktree: elsewhere[c[:branch]]) }]
+      end
+    end
+
+    # Branch name => path of the other worktree that has it checked out
+    def elsewhere = @elsewhere ||= Worktrees.new(repo: Repo.new(bash: @bash), bash: @bash).elsewhere
+
+    # The branch HEAD goes back to. When another worktree has it checked out, HEAD is detached
+    # at the saved commit instead: two worktrees on one branch leave one behind its tip.
+    def head_branch = @snapshot.head[:branch].then { |branch| branch unless elsewhere.key?(branch) }
 
     def branch_changes
       tips = current_tips
@@ -94,13 +109,11 @@ module Gitflash
 
     def head_change
       current = current_head
-      target = @snapshot.head
-      same = if target[:branch]
-               current[:branch] == target[:branch]
-             else
-               current[:branch].nil? && current[:sha] == target[:sha]
-             end
-      same ? nil : { from: current[:branch] || current[:sha], to: target[:branch] || target[:sha] }
+      branch = head_branch
+      sha = @snapshot.head[:sha]
+      return if branch ? current[:branch] == branch : current == { branch: nil, sha: sha }
+
+      { from: current[:branch] || current[:sha], to: branch || sha }
     end
 
     def current_head
@@ -114,17 +127,13 @@ module Gitflash
       target_worktree && tree_of(target_worktree) != tree_of('HEAD')
     end
 
-    def missing_stashes
-      @snapshot.stashes - capture('stash', 'list', '--format=%H').to_s.split
-    end
+    def missing_stashes = @snapshot.stashes - capture('stash', 'list', '--format=%H').to_s.split
 
     def current_tips
       Branch.parse_tips(capture('for-each-ref', "--format=#{Branch::TIPS_FORMAT}", Repo::HEADS))
     end
 
-    def tree_of(ref)
-      capture('rev-parse', '--verify', '--quiet', "#{ref}^{tree}")
-    end
+    def tree_of(ref) = capture('rev-parse', '--verify', '--quiet', "#{ref}^{tree}")
 
     # Stripped stdout of a git command, or nil when it fails
     def capture(*)

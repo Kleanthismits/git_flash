@@ -1006,6 +1006,29 @@
             }
           }
         },
+        "skipped": {
+          "type": "array",
+          "description": "Branches that moved since the snapshot but are left alone because another worktree has them checked out. To move one back, run `git reset --keep TO` in that worktree: it moves the branch and its files together and refuses to overwrite conflicting local changes.",
+          "items": {
+            "type": "object",
+            "required": [
+              "branch",
+              "to",
+              "worktree"
+            ],
+            "properties": {
+              "branch": {
+                "type": "string"
+              },
+              "to": {
+                "$ref": "#/$defs/sha"
+              },
+              "worktree": {
+                "type": "string"
+              }
+            }
+          }
+        },
         "head": {
           "type": [
             "object",

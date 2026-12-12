@@ -15,6 +15,13 @@ module Gitflash
       records.each_with_index.map { |record, index| build(record, index.zero?, branches) }
     end
 
+    # Branch name => path, for every other worktree that still exists and has a branch checked out
+    def elsewhere
+      here = @repo.toplevel
+      records.reject { |r| missing?(r) || !r['branch'] || r['worktree'] == here }
+             .to_h { |r| [r['branch'].delete_prefix(Repo::HEADS), r['worktree']] }
+    end
+
     # How `add` will get the branch: an existing local branch, a new local branch that tracks
     # origin/<branch>, or a new branch (from HEAD or `start`)
     def source_for(branch)
@@ -63,9 +70,7 @@ module Gitflash
       run('worktree', 'move', *(force ? %w[--force --force] : []), '--', path, destination)
     end
 
-    def prune
-      run('worktree', 'prune')
-    end
+    def prune = run('worktree', 'prune')
 
     # Removes a worktree directory. A locked one needs `force`, a dirty one too.
     def remove(path, force: false)
@@ -90,10 +95,8 @@ module Gitflash
 
     def remote_branch?(branch) = ref?("#{Repo::REMOTE_HEAD}#{branch}")
 
-    def ref?(full_name)
-      _stdout, _stderr, success = @bash.capture('git', 'show-ref', '--verify', '--quiet', full_name)
-      success
-    end
+    # The third value of capture is whether git succeeded
+    def ref?(full_name) = @bash.capture('git', 'show-ref', '--verify', '--quiet', full_name)[2]
 
     def run(*)
       stdout, stderr, success = @bash.capture('git', *)
@@ -120,9 +123,12 @@ module Gitflash
       Worktree.new(**state(record, main), branch: branch, **branch_status(branches[branch]))
     end
 
+    # A locked worktree whose directory was deleted is not prunable, but missing all the same
+    def missing?(record) = record.key?('prunable') || !File.directory?(record.fetch('worktree'))
+
     def state(record, main)
       path = record.fetch('worktree')
-      missing = record.key?('prunable') || !File.directory?(path)
+      missing = missing?(record)
       bare = record.key?('bare')
       { path: path, head: record['HEAD'], main: main, bare: bare, missing: missing,
         locked: record.key?('locked'), lock_reason: lock_reason(record['locked']),
@@ -133,9 +139,7 @@ module Gitflash
       { ahead: info&.ahead, behind: info&.behind, merged: info&.merged, owner: info&.owner }
     end
 
-    def lock_reason(value)
-      value.is_a?(String) && !value.empty? ? value : nil
-    end
+    def lock_reason(value) = value.is_a?(String) && !value.empty? ? value : nil
 
     def dirty(path, missing, bare)
       return nil if missing || bare
