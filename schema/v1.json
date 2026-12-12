@@ -1006,6 +1006,25 @@
             }
           }
         },
+        "skipped": {
+          "type": "array",
+          "description": "Branches that moved since the snapshot but are left alone because another worktree has them checked out. Run the undo there, or move them by hand.",
+          "items": {
+            "type": "object",
+            "required": [
+              "branch",
+              "worktree"
+            ],
+            "properties": {
+              "branch": {
+                "type": "string"
+              },
+              "worktree": {
+                "type": "string"
+              }
+            }
+          }
+        },
         "head": {
           "type": [
             "object",

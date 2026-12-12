@@ -180,6 +180,21 @@ RSpec.describe Gitflash::Cli, :git_repo do
       expect([stdout, status.exitstatus]).to eq(['', 0])
     end
 
+    it 'exits early when only the paths in the input mention git' do
+      bin = File.expand_path('../../../bin/gitflash', __dir__)
+      lib = File.expand_path('../../../lib', __dir__)
+      input = JSON.generate(tool_name: 'Bash', cwd: '/code/git_repo', transcript_path: '/git.jsonl',
+                            tool_input: { command: 'ls -la' })
+      Dir.mktmpdir do |dir|
+        # Prints whether the rest of gitflash was loaded when the process ends
+        probe = File.join(dir, 'probe.rb')
+        File.write(probe, 'at_exit { $stderr.print(defined?(Gitflash::Cli) ? "loaded" : "fast") }')
+        _stdout, stderr, status = Open3.capture3(RbConfig.ruby, '-I', lib, '-r', probe, bin,
+                                                 'hook', 'claude', stdin_data: input)
+        expect([stderr, status.exitstatus]).to eq(['fast', 0])
+      end
+    end
+
     it 'never fails the agent on bad input' do
       allow($stdin).to receive(:read).and_return('not json')
       expect(run_cli('hook', 'claude'))

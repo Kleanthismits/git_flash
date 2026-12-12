@@ -2,10 +2,18 @@
 # frozen_string_literal: true
 
 # Fast path for the agent hook, which runs before every shell command: when the command does
-# not mention git there is nothing to do, so exit before loading the rest of gitflash.
+# not mention git there is nothing to do, so exit before loading the rest of gitflash. Only the
+# command counts: cwd, transcript_path and tool output often contain "git" too. Input that
+# cannot be read this way takes the full path, which reports it.
 if ARGV.first(2) == %w[hook claude]
   input = $stdin.read
-  exit 0 unless input.include?('git')
+  command = begin
+    require 'json'
+    JSON.parse(input).dig('tool_input', 'command')
+  rescue JSON::ParserError, TypeError, NoMethodError
+    nil
+  end
+  exit 0 if command.is_a?(String) && !command.include?('git')
 
   require 'stringio'
   $stdin = StringIO.new(input)

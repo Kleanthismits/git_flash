@@ -15,6 +15,13 @@ module Gitflash
       records.each_with_index.map { |record, index| build(record, index.zero?, branches) }
     end
 
+    # Branch name => path, for every other worktree that still exists and has a branch checked out
+    def elsewhere
+      here = @repo.toplevel
+      records.reject { |r| r.key?('prunable') || !r['branch'] || r['worktree'] == here }
+             .to_h { |r| [r['branch'].delete_prefix(Repo::HEADS), r['worktree']] }
+    end
+
     # How `add` will get the branch: an existing local branch, a new local branch that tracks
     # origin/<branch>, or a new branch (from HEAD or `start`)
     def source_for(branch)
@@ -63,9 +70,7 @@ module Gitflash
       run('worktree', 'move', *(force ? %w[--force --force] : []), '--', path, destination)
     end
 
-    def prune
-      run('worktree', 'prune')
-    end
+    def prune = run('worktree', 'prune')
 
     # Removes a worktree directory. A locked one needs `force`, a dirty one too.
     def remove(path, force: false)
@@ -133,9 +138,7 @@ module Gitflash
       { ahead: info&.ahead, behind: info&.behind, merged: info&.merged, owner: info&.owner }
     end
 
-    def lock_reason(value)
-      value.is_a?(String) && !value.empty? ? value : nil
-    end
+    def lock_reason(value) = value.is_a?(String) && !value.empty? ? value : nil
 
     def dirty(path, missing, bare)
       return nil if missing || bare

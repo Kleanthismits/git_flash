@@ -111,6 +111,25 @@ RSpec.describe Gitflash::Restore, :git_repo do
     expect(File.read('later.txt')).to eq("new\n")
   end
 
+  it 'leaves a branch checked out in another worktree alone and lists it as skipped' do
+    Dir.mktmpdir do |dir|
+      wt = File.join(dir, 'wt')
+      git('worktree', 'add', '-q', wt, 'feature')
+      snapshot = snapshots.create(reason: 'test', scope: %w[branches])
+      old = head_sha
+      Dir.chdir(wt) { commit_file('in-wt') }
+      feature_tip = git('rev-parse', 'feature').strip
+      commit_file('c')
+
+      result = restore(snapshot)
+      expect(result.plan[:skipped]).to eq([{ branch: 'feature', worktree: File.realpath(wt) }])
+      expect(result.plan[:branches].map { |change| change[:branch] }).to eq(%w[main])
+      expect(result.apply).to be_nil
+      expect(git('rev-parse', 'feature').strip).to eq(feature_tip)
+      expect(head_sha).to eq(old)
+    end
+  end
+
   it 'has an empty plan when nothing changed' do
     expect(restore(snapshots.create(reason: 'test'))).to be_empty
   end

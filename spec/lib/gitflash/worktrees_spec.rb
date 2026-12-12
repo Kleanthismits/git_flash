@@ -17,6 +17,15 @@ RSpec.describe Gitflash::Worktrees, :git_repo do
     )
   end
 
+  it 'maps branches checked out in other worktrees that still exist' do
+    git('worktree', 'add', '-q', '-b', 'feat', File.join(outside, 'feat'))
+    git('worktree', 'add', '-q', '--detach', File.join(outside, 'det'))
+    git('worktree', 'add', '-q', '-b', 'gone', File.join(outside, 'gone'))
+    FileUtils.rm_rf(File.join(outside, 'gone'))
+
+    expect(worktrees.elsewhere).to eq('feat' => real(File.join(outside, 'feat')))
+  end
+
   it 'lists linked worktrees with branch, dirty, lock and missing state' do
     git('worktree', 'add', '-q', '-b', 'feat', File.join(outside, 'feat'))
     git('worktree', 'add', '-q', '--detach', File.join(outside, 'det'))

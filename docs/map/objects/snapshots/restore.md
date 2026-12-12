@@ -18,8 +18,9 @@ Restores only the parts in the snapshot's scope, and only where the repo differs
 
 ## Shape
 
-- `plan` = `{ branches, head, worktree, stashes }` (`restore.rb`); `empty?` means nothing to do (`restore.rb`).
+- `plan` = `{ branches, skipped, head, worktree, stashes }` (`restore.rb`); `empty?` means nothing to do (`restore.rb`).
 - Step order: branches, HEAD, worktree, stashes (`restore.rb`).
+- A moved branch checked out in another existing worktree goes to `skipped` (`{branch, worktree}`), not `branches`: `update-ref` would move it under that worktree's files, without the refusal `branch -f` gives. Read via [[worktrees]] `elsewhere`, which leaves out this worktree (`branch_plan`).
 - Branch step: `update-ref` with the old value as guard; a branch to recreate passes an empty old value, so git refuses if the branch was created since planning (`restore.rb`).
 - With worktree scope HEAD moves via `symbolic-ref` / `update-ref`, else a normal `checkout` keeps local changes (`restore.rb`).
 - Files: `read-tree --reset -u`, then the staged state (`restore.rb`). Stashes: `stash store` (`restore.rb`).

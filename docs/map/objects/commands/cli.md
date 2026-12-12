@@ -28,7 +28,7 @@ Thin: declares flags and commands, delegates to [[command-runner]]. Heavy logic 
 - `mcp` command: [[mcp]] server on stdio, no work tree check.
 - `worktree` subcommand (alias `wt`) = `WorktreeCli`, see [[worktree-commands]].
 - `schema`, `completion SHELL` and `version` print outside the envelope. `completion` builds the script from the Thor tree: see [[completion]]. An unknown shell is a `Thor::Error` raised by `Completion#script`, so `invalid_usage`, exit 2.
-- `exit_on_failure?` true (`cli.rb:12`). Binary: `bin/gitflash`.
+- `exit_on_failure?` true (`cli.rb:12`). Binary: `bin/gitflash`. Its `hook claude` fast path parses the hook JSON and exits 0 before loading gitflash when `tool_input.command` has no `git`; unreadable input takes the full path, so ask and deny modes still report it.
 
 ## Connected to
 
