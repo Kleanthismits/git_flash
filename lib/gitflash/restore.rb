@@ -17,7 +17,7 @@ module Gitflash
         branches: branch_plan.first,
         skipped: branch_plan.last,
         head: @snapshot.scope?('head') ? head_change : nil,
-        worktree: @snapshot.scope?('worktree') && worktree_differs?,
+        worktree: @snapshot.scope?('worktree') && !target_worktree.nil? && worktree_differs?,
         stashes: @snapshot.scope?('stashes') ? missing_stashes : []
       }
     end
@@ -64,7 +64,7 @@ module Gitflash
 
     # Working tree first (tracked and snapshot-untracked files), then the staged state
     def worktree_steps
-      return [] unless plan[:worktree] && target_worktree
+      return [] unless plan[:worktree]
 
       steps = [['read-tree', '--reset', '-u', target_worktree]]
       steps << ['read-tree', '--reset', target_index] if target_index != target_worktree
@@ -124,7 +124,7 @@ module Gitflash
     def worktree_differs?
       return true unless capture('status', '--porcelain', '--untracked-files=all').to_s.empty?
 
-      target_worktree && tree_of(target_worktree) != tree_of('HEAD')
+      tree_of(target_worktree) != tree_of('HEAD')
     end
 
     def missing_stashes = @snapshot.stashes - capture('stash', 'list', '--format=%H').to_s.split

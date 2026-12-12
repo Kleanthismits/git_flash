@@ -92,6 +92,10 @@ RSpec.describe Gitflash::Cli, :git_repo do
     File.write('.gitflash.yml', "stale_days: 10\n")
     expect(plan_of(clean('--stale', '--force', '--dry-run'))['reasons'].keys).to eq(['old'])
     expect(clean('--stale', 'soon').json['error']).to include('code' => 'invalid_options')
+    # A leading 0 is decimal, not octal: 010 is 10 days, and 08 is valid
+    expect(plan_of(clean('--stale', '010', '--force', '--dry-run'))['reasons'])
+      .to eq('old' => ['no commits for 10 days'])
+    expect(clean('--stale', '08', '--force', '--dry-run').status).to eq(0)
   end
 
   it 'never selects protected branches or branches checked out in a worktree' do
