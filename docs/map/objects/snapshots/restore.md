@@ -18,7 +18,7 @@ Restores only the parts in the snapshot's scope, and only where the repo differs
 
 ## Shape
 
-- `plan` = `{ branches, skipped, head, worktree, stashes }` (`restore.rb`); `empty?` means nothing to do (`restore.rb`).
+- `plan` = `{ branches, skipped, head, worktree, stashes }` (`restore.rb`); `empty?` means nothing to do (`restore.rb`). `worktree` is false when the snapshot has no tree to restore (no saved files and no HEAD commit), so the plan never promises a file restore that `worktree_steps` would skip (`restore.rb:20`).
 - Step order: branches, HEAD, worktree, stashes (`restore.rb`).
 - A moved branch checked out in another existing worktree goes to `skipped` (`{branch, to, worktree}`), not `branches`: `update-ref` would move it under that worktree's files, without the refusal `branch -f` gives (`restore.rb:88-97`). Read via [[worktrees]] `elsewhere`, which leaves out this worktree.
 - HEAD's saved branch, when another worktree has it checked out, is not attached: HEAD is detached at the saved commit instead (`head_branch`, `restore.rb:101`, used by `head_steps` and `head_change`). Two worktrees on one branch would leave one of them behind its tip.

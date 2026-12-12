@@ -167,6 +167,20 @@ RSpec.describe Gitflash::Restore, :git_repo do
     end
   end
 
+  it 'plans no file restore when the snapshot has no tree to restore' do
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        git('init', '-q', '-b', 'main')
+        snapshot = snapshots.create(reason: 'test', scope: %w[worktree])
+        File.write('new.txt', "n\n")
+
+        result = restore(snapshot)
+        expect(result.plan[:worktree]).to be(false)
+        expect(result).to be_empty
+      end
+    end
+  end
+
   it 'has an empty plan when nothing changed' do
     expect(restore(snapshots.create(reason: 'test'))).to be_empty
   end

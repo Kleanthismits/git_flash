@@ -19,7 +19,7 @@ module Gitflash
         value = options[:stale]
         return config.stale_days if value.nil? || value.to_s.empty?
 
-        days = Integer(value, exception: false)
+        days = Integer(value.to_s, 10, exception: false) # base 10: a leading 0 is not octal
         return days if days&.positive?
 
         usage_error!('invalid_options', "--stale needs a positive number of days, got '#{value}'")
