@@ -149,6 +149,24 @@ RSpec.describe Gitflash::Restore, :git_repo do
     end
   end
 
+  it 'lists skipped branches in the plan for bringing back a removed worktree' do
+    Dir.mktmpdir do |dir|
+      feat = File.join(dir, 'feat')
+      third = File.join(dir, 'third')
+      git('worktree', 'add', '-q', '-b', 'feat', feat)
+      git('worktree', 'add', '-q', '--detach', third)
+      snapshot = Dir.chdir(feat) { snapshots.create(reason: 'test') }
+      commit_file('c')
+      git('worktree', 'remove', feat)
+
+      plan = Dir.chdir(third) do
+        Gitflash::WorktreeRevival.new(snapshots.find(snapshot.id), repo: Gitflash::Repo.new).plan
+      end
+      expect(plan[:skipped].map { |skip| skip[:branch] }).to eq(%w[main])
+      expect(plan[:branches].map { |change| change[:branch] }).not_to include('main')
+    end
+  end
+
   it 'has an empty plan when nothing changed' do
     expect(restore(snapshots.create(reason: 'test'))).to be_empty
   end

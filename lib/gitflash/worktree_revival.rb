@@ -14,7 +14,8 @@ module Gitflash
     # Same shape as an undo plan, plus `recreate_worktree`
     def plan
       head = @snapshot.head
-      { branches: Restore.new(@snapshot).plan[:branches],
+      branches = Restore.new(@snapshot).plan
+      { branches: branches[:branches], skipped: branches[:skipped],
         head: { from: nil, to: head[:branch] || head[:sha] },
         worktree: !@snapshot.worktree.nil?, stashes: [], snapshot: @snapshot.id,
         recreate_worktree: @snapshot.worktree_path }
