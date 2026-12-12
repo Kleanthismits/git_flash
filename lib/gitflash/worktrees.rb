@@ -98,11 +98,7 @@ module Gitflash
     # The third value of capture is whether git succeeded
     def ref?(full_name) = @bash.capture('git', 'show-ref', '--verify', '--quiet', full_name)[2]
 
-    def run(*)
-      stdout, stderr, success = @bash.capture('git', *)
-      Result.new(success: success,
-                 output: [stdout, stderr].map(&:strip).reject(&:empty?).join("\n"))
-    end
+    def run(*) = Result.of(*@bash.capture('git', *))
 
     def records
       output = @bash.exec('git', 'worktree', 'list', '--porcelain', '-z')
