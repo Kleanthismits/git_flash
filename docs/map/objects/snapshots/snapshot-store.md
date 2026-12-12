@@ -21,6 +21,7 @@ Nothing outside git's object store is written, so snapshots survive without a da
 - One commit per snapshot under `refs/gitflash/snapshots/<id>` (`snapshots.rb:15`, `89`). Message = metadata JSON, tree = empty, parents = every referenced commit so git keeps them (`snapshots.rb:86-91`).
 - `create` returns the latest snapshot when state is unchanged, wrapped in `ReusedSnapshot` (`lib/gitflash/reused_snapshot.rb`, `reused?` true; `Snapshot#reused?` is false) so output can say its older id is not a missing snapshot (`snapshots.rb:24-32`).
 - `list` newest first by `created_at`, skipping unreadable or untrusted refs (`snapshots.rb:38-62`; see below). Ids are `YYYYMMDDTHHMMSSffffff-xxxx` (`snapshots.rb:80-84`).
+- Size budget: `create` calls `prune` after `store`; it deletes every snapshot past the newest `snapshot_limit` ([[config]], default 100, at least 10) through `delete`, the path `gc` uses, counting all snapshots in the repository across worktrees. The new snapshot and the ids in `create(keep:)` are never pruned; [[undo]] passes the snapshot it restores. A reused snapshot prunes nothing. `limit:` in `Snapshots.new` overrides the setting (specs). Unreadable refs are not in `list`, so the budget neither counts nor deletes them.
 - `delete` = `update-ref -d`; objects are freed by git's own gc later (`snapshots.rb:68-70`, `lib/gitflash/commands/gc.rb:5-8`).
 - Uses `exec`, so a git failure raises and blocks the change that wanted a snapshot.
 
@@ -28,12 +29,12 @@ Nothing outside git's object store is written, so snapshots survive without a da
 
 - **owns:** [[state-capture]] (`snapshots.rb:21`)
 - **owned-by:** `Commands::Base#snapshots` (`lib/gitflash/commands/base.rb`), [[hook-claude]]
-- **joins:** [[snapshot]], [[bash-command]]
+- **joins:** [[snapshot]], [[bash-command]], [[config]] (`snapshot_limit`, read lazily from the main checkout)
 - **looks-like-but-is-not:** git stash, reflog, `Repo`
 
 ## If you change this
 
-- **Hits:** [[change-flow]], [[undo]], [[snapshot-commands]], [[hook-claude]]; the `refs/gitflash/` namespace.
+- **Hits:** [[change-flow]], [[undo]], [[snapshot-commands]], [[hook-claude]], [[config]] (`snapshot_limit`); the `refs/gitflash/` namespace.
 - **Does not hit:** `refs/heads`, reflog, [[repo]].
 - **Outside-in:** `refs/gitflash/snapshots/*` in each user repo. Default `git fetch`/`push` skip them; `git gc` keeps them while the ref exists; renaming `REF_PREFIX` orphans every existing snapshot.
 

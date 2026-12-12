@@ -197,6 +197,42 @@ RSpec.describe Gitflash::Snapshots, :git_repo do
     end
   end
 
+  describe 'snapshot_limit' do
+    # Each snapshot needs a new state, or create reuses the latest one
+    def take(count)
+      Array.new(count) do |i|
+        git('branch', "budget-#{i}")
+        snapshots.create(reason: "step #{i}").id
+      end
+    end
+
+    it 'deletes the oldest snapshots past the limit and keeps the newest ones' do
+      File.write('.gitflash.yml', "snapshot_limit: 10\n")
+      ids = take(13)
+
+      expect(snapshots.list.map(&:id)).to eq(ids.last(10).reverse)
+      expect(git('for-each-ref', '--format=%(refname)', 'refs/gitflash/snapshots/').split.size)
+        .to eq(10)
+    end
+
+    it 'keeps every snapshot while the count is within the limit' do
+      ids = take(3)
+
+      expect(described_class.new(limit: 10).prune).to eq([])
+      expect(snapshots.list.map(&:id)).to eq(ids.reverse)
+    end
+
+    it 'never deletes a snapshot named in keep, such as the one undo restores' do
+      oldest, *rest = take(10)
+      git('branch', 'one-more')
+
+      described_class.new(limit: 10).create(reason: 'before undo', keep: [oldest])
+
+      expect(snapshots.list.map(&:id)).to include(oldest, *rest)
+      expect(snapshots.list.size).to eq(11)
+    end
+  end
+
   describe '#list, #find and #delete' do
     it 'lists newest first, finds by id and deletes' do
       old = snapshots.create(reason: 'old')

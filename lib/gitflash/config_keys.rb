@@ -8,8 +8,11 @@ module Gitflash
     DEFAULT_WORKTREE_DIR = '../%<repo>s.worktrees/%<branch>s'
     DEFAULTS = {
       'protected' => [], 'stale_days' => 30, 'worktree_dir' => DEFAULT_WORKTREE_DIR,
-      'snapshot_exclude' => []
+      'snapshot_exclude' => [], 'snapshot_limit' => 100
     }.freeze
+    # Undo saves a snapshot of its own before it restores, so a budget of one or two would push
+    # out the very snapshots a user undoes to
+    MIN_SNAPSHOT_LIMIT = 10
     PLACEHOLDERS = ['%<repo>s', '%<branch>s'].freeze
     MAX_TEMPLATE_LENGTH = 512
     CHECKS = {
@@ -19,7 +22,9 @@ module Gitflash
       'worktree_dir' => [->(v) { template?(v) },
                          'a path of up to 512 characters that uses only %<repo>s and %<branch>s'],
       'snapshot_exclude' => [->(v) { v.is_a?(Array) && v.all?(String) },
-                             'a list of file name patterns']
+                             'a list of file name patterns'],
+      'snapshot_limit' => [->(v) { v.is_a?(Integer) && v >= MIN_SNAPSHOT_LIMIT },
+                           "a whole number, #{MIN_SNAPSHOT_LIMIT} or more"]
     }.freeze
 
     # Whether a template resolves inside the parent of the main checkout, for any repository and

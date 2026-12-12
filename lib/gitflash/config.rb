@@ -9,7 +9,7 @@ module Gitflash
   # Command-line flags are applied by the commands themselves and win over all of these.
   # An unknown key or a value of the wrong type raises a UsageError, so a typo never goes unnoticed.
   Config = Data.define(:protected_patterns, :stale_days, :worktree_dir, :worktree_dir_from_repo,
-                       :snapshot_exclude) do
+                       :snapshot_exclude, :snapshot_limit) do
     # `root` is the main checkout; `home` is where the user file lives. The repository file wins
     # key by key, except `protected`: both files add patterns, so a repository can protect more
     # branches but never remove what the user protects; and `worktree_dir`, where the user file
@@ -19,7 +19,8 @@ module Gitflash
       repo = read(File.join(root, ConfigKeys::REPO_FILE), repository: true)
       values = ConfigKeys::DEFAULTS.merge(user).merge(repo)
       new(protected_patterns: both([user, repo], 'protected'), stale_days: values['stale_days'],
-          snapshot_exclude: both([user, repo], 'snapshot_exclude'), **worktree_dir_of(user, repo))
+          snapshot_exclude: both([user, repo], 'snapshot_exclude'),
+          snapshot_limit: values['snapshot_limit'], **worktree_dir_of(user, repo))
     end
 
     # Lists that both files add to
@@ -40,7 +41,7 @@ module Gitflash
 
     def self.defaults
       new(protected_patterns: [], stale_days: 30, worktree_dir: ConfigKeys::DEFAULT_WORKTREE_DIR,
-          worktree_dir_from_repo: false, snapshot_exclude: [])
+          worktree_dir_from_repo: false, snapshot_exclude: [], snapshot_limit: 100)
     end
 
     def self.read(path, repository: false)

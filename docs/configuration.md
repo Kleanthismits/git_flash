@@ -12,6 +12,7 @@ protected: ["release/*", "hotfix/{a,b}"]   # branch patterns clean and delete ne
 stale_days: 30             # used by --stale without a number
 worktree_dir: "../%<repo>s.worktrees/%<branch>s"   # only these two placeholders, up to 512 characters
 snapshot_exclude: ["*.pem", ".env*", "secrets"]   # untracked files snapshots never copy (a directory covers all below it); both files add up
+snapshot_limit: 100        # snapshots kept; the oldest past this are deleted after each new one (10 or more)
 ```
 
 ## Protected branches
@@ -31,3 +32,7 @@ snapshot_exclude: ["*.pem", ".env*", "secrets"]   # untracked files snapshots ne
 Ignore such files, or list them in `snapshot_exclude`. Files left out this way cannot be restored by `gitflash undo`.
 
 Snapshots older than 30 days are deleted by `gitflash gc` (`--older-than DAYS`, at least 1).
+
+## Snapshot budget
+
+The hook saves a snapshot before every destructive git command an agent runs, so snapshots pile up. After each new snapshot, gitflash keeps the newest `snapshot_limit` snapshots (default 100, at least 10) and deletes the older ones, counting every snapshot in the repository, across all its worktrees. The snapshot `undo` restores is never deleted by its own run. Deleted snapshots cannot be brought back; raise `snapshot_limit` to keep more. Git frees their objects at its next garbage collection.

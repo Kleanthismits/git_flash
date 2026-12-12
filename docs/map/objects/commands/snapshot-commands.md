@@ -30,7 +30,7 @@ Give agents an explicit save point before a risky step (`snapshot`), a way to fi
 
 ## If you change this
 
-- **Hits:** [[json-schema]] defs above; retention: nothing deletes snapshots except `gc`, so the store grows until it runs.
+- **Hits:** [[json-schema]] defs above; retention: `gc` deletes by age, and the size budget in [[snapshot-store]] (`Snapshots#prune`, `snapshot_limit`) deletes by count after every new snapshot. Both use `Snapshots#delete`.
 - **Does not hit:** [[undo]], [[hook-claude]].
 
 ## Surfaces
