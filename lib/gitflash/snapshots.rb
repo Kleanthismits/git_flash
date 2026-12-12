@@ -33,7 +33,7 @@ module Gitflash
       return ReusedSnapshot.new(latest) if latest&.state == state
 
       snapshot = store(Snapshot.new(**identity, reason: reason, **state))
-      prune(keep: keep + [snapshot.id])
+      prune_after_store(keep + [snapshot.id])
       snapshot
     end
 
@@ -87,6 +87,14 @@ module Gitflash
 
     def git(*)
       @bash.exec('git', *)
+    end
+
+    # The snapshot is already saved, so a failed prune must not stop the change it protects
+    # (undo restores right after its own snapshot); the next snapshot prunes again
+    def prune_after_store(keep)
+      prune(keep: keep)
+    rescue Gitflash::Error => e
+      warn "gitflash: could not delete old snapshots (#{e.message.lines.first&.strip})"
     end
 
     def limit

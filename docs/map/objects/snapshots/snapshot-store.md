@@ -18,16 +18,16 @@ Nothing outside git's object store is written, so snapshots survive without a da
 
 ## Shape
 
-- One commit per snapshot under `refs/gitflash/snapshots/<id>` (`snapshots.rb:15`, `89`). Message = metadata JSON, tree = empty, parents = every referenced commit so git keeps them (`snapshots.rb:86-91`).
-- `create` returns the latest snapshot when state is unchanged, wrapped in `ReusedSnapshot` (`lib/gitflash/reused_snapshot.rb`, `reused?` true; `Snapshot#reused?` is false) so output can say its older id is not a missing snapshot (`snapshots.rb:24-32`).
-- `list` newest first by `created_at`, skipping unreadable or untrusted refs (`snapshots.rb:38-62`; see below). Ids are `YYYYMMDDTHHMMSSffffff-xxxx` (`snapshots.rb:80-84`).
-- Size budget: `create` calls `prune` after `store`; it deletes every snapshot past the newest `snapshot_limit` ([[config]], default 100, at least 10) through `delete`, the path `gc` uses, counting all snapshots in the repository across worktrees. The new snapshot and the ids in `create(keep:)` are never pruned; [[undo]] passes the snapshot it restores. A reused snapshot prunes nothing. `limit:` in `Snapshots.new` overrides the setting (specs). Unreadable refs are not in `list`, so the budget neither counts nor deletes them.
-- `delete` = `update-ref -d`; objects are freed by git's own gc later (`snapshots.rb:68-70`, `lib/gitflash/commands/gc.rb:5-8`).
+- One commit per snapshot under `refs/gitflash/snapshots/<id>` (`lib/gitflash/snapshots.rb:15`, `115`). Message = metadata JSON, tree = empty, parents = every referenced commit so git keeps them (`lib/gitflash/snapshots.rb:112-117`).
+- `create` returns the latest snapshot when state is unchanged, wrapped in `ReusedSnapshot` (`lib/gitflash/reused_snapshot.rb`, `reused?` true; `Snapshot#reused?` is false) so output can say its older id is not a missing snapshot (`lib/gitflash/snapshots.rb:26-38`).
+- `list` newest first by `created_at`, skipping unreadable or untrusted refs (`lib/gitflash/snapshots.rb:48-76`; see below). Ids are `YYYYMMDDTHHMMSSffffff-xxxx` (`lib/gitflash/snapshots.rb:104-110`).
+- Size budget: `create` calls `prune` after `store`; it deletes every snapshot past the newest `snapshot_limit` ([[config]], default 100, at least 10) through `delete`, the path `gc` uses, counting all snapshots in the repository across worktrees. The new snapshot and the ids in `create(keep:)` are never pruned; [[undo]] passes the snapshot it restores. A reused snapshot prunes nothing. A failed prune (`Gitflash::Error`, such as a git failure or a bad `snapshot_limit`) is warned about on stderr and `create` still returns the saved snapshot, so the change it protects goes ahead; the next snapshot prunes again (`lib/gitflash/snapshots.rb:40-46`, `92-98`). `limit:` in `Snapshots.new` overrides the setting (specs). Unreadable refs are not in `list`, so the budget neither counts nor deletes them.
+- `delete` = `update-ref -d`; objects are freed by git's own gc later (`lib/gitflash/snapshots.rb:82-84`, `lib/gitflash/commands/gc.rb:5-8`).
 - Uses `exec`, so a git failure raises and blocks the change that wanted a snapshot.
 
 ## Connected to
 
-- **owns:** [[state-capture]] (`snapshots.rb:21`)
+- **owns:** [[state-capture]] (`lib/gitflash/snapshots.rb:23`)
 - **owned-by:** `Commands::Base#snapshots` (`lib/gitflash/commands/base.rb`), [[hook-claude]]
 - **joins:** [[snapshot]], [[bash-command]], [[config]] (`snapshot_limit`, read lazily from the main checkout)
 - **looks-like-but-is-not:** git stash, reflog, `Repo`

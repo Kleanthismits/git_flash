@@ -231,6 +231,19 @@ RSpec.describe Gitflash::Snapshots, :git_repo do
       expect(snapshots.list.map(&:id)).to include(oldest, *rest)
       expect(snapshots.list.size).to eq(11)
     end
+
+    it 'warns and still returns the saved snapshot when pruning fails' do
+      take(10)
+      git('branch', 'one-more')
+      store = described_class.new(limit: 10)
+      allow(store).to receive(:delete).and_raise(Gitflash::Git::CommandError, 'git failed')
+
+      snapshot = nil
+      expect { snapshot = store.create(reason: 'before undo') }
+        .to output(/could not delete old snapshots \(git failed\)/).to_stderr
+      expect(snapshots.list.first.id).to eq(snapshot.id)
+      expect(snapshots.list.size).to eq(11)
+    end
   end
 
   describe '#list, #find and #delete' do
