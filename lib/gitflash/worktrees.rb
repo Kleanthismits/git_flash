@@ -18,7 +18,7 @@ module Gitflash
     # Branch name => path, for every other worktree that still exists and has a branch checked out
     def elsewhere
       here = @repo.toplevel
-      records.reject { |r| r.key?('prunable') || !r['branch'] || r['worktree'] == here }
+      records.reject { |r| missing?(r) || !r['branch'] || r['worktree'] == here }
              .to_h { |r| [r['branch'].delete_prefix(Repo::HEADS), r['worktree']] }
     end
 
@@ -95,10 +95,8 @@ module Gitflash
 
     def remote_branch?(branch) = ref?("#{Repo::REMOTE_HEAD}#{branch}")
 
-    def ref?(full_name)
-      _stdout, _stderr, success = @bash.capture('git', 'show-ref', '--verify', '--quiet', full_name)
-      success
-    end
+    # The third value of capture is whether git succeeded
+    def ref?(full_name) = @bash.capture('git', 'show-ref', '--verify', '--quiet', full_name)[2]
 
     def run(*)
       stdout, stderr, success = @bash.capture('git', *)
@@ -125,9 +123,12 @@ module Gitflash
       Worktree.new(**state(record, main), branch: branch, **branch_status(branches[branch]))
     end
 
+    # A locked worktree whose directory was deleted is not prunable, but missing all the same
+    def missing?(record) = record.key?('prunable') || !File.directory?(record.fetch('worktree'))
+
     def state(record, main)
       path = record.fetch('worktree')
-      missing = record.key?('prunable') || !File.directory?(path)
+      missing = missing?(record)
       bare = record.key?('bare')
       { path: path, head: record['HEAD'], main: main, bare: bare, missing: missing,
         locked: record.key?('locked'), lock_reason: lock_reason(record['locked']),

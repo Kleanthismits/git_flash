@@ -227,8 +227,8 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 
 ## [Unreleased]
 
-- Fix: `undo` moved a branch back even when another worktree had it checked out, so that worktree's files sat behind the new tip and its new commits showed as staged reverse changes. Such a branch is now left alone and listed in the new optional `skipped` plan field (`{branch, worktree}`); the text output says `leave <branch> alone`. Run the undo in that worktree, or move the branch by hand
-- Fix: the Claude Code hook's early exit for commands without `git` checked the whole hook input, so a project path or transcript path containing "git" defeated it. It now checks only the command; such commands return in about 0.13 s instead of 0.4 s
+- Fix: `undo` moved a branch back even when another worktree had it checked out, so that worktree's files sat behind the new tip and its new commits showed as staged reverse changes. Such a branch is now left alone and listed in the new optional `skipped` plan field (`{branch, to, worktree}`); the text output says `leave <branch> alone`. To move it back, run `git reset --keep <to>` in that worktree: it moves the branch and its files together. If the snapshot's HEAD was on a branch another worktree has checked out, HEAD is now detached at the saved commit instead of attached to that branch
+- Fix: the Claude Code hook's early exit for commands without `git` checked the whole hook input, so a project path or transcript path containing "git" defeated it. It now checks only the command, and sends any command with quotes, escapes, expansions or globs through the full check, since those can spell git without the word (`g''it`). Plain commands without `git` return in about 0.13 s instead of 0.4 s
 - Fix: a global option written before the command (`gitflash --dry-run checkout main`, `gitflash --json delete x`) printed the command's help with exit 0 and ran nothing. The command now runs as if the option came after it, so an unknown branch is reported as `unknown_branch` with exit 2
 
 Fixes to shell completion, found by testing it in real shells:

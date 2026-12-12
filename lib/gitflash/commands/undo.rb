@@ -98,9 +98,8 @@ module Gitflash
       end
 
       def nothing_to_undo(plan)
-        id = plan[:snapshot]
-        text = "Nothing to undo: the repository already matches snapshot #{id}"
-        text = "Nothing to undo from snapshot #{id}:\n#{describe(plan)}" if plan[:skipped]&.any?
+        text = "Nothing to undo: the repository already matches snapshot #{plan[:snapshot]}"
+        text = "#{text}, except:\n#{describe(plan)}" if plan[:skipped]&.any?
         ui.report(status: 'noop', plan: plan, result: { snapshot: plan[:snapshot] }, text: text)
       end
 
@@ -126,7 +125,8 @@ module Gitflash
       end
 
       def skipped_line(skip)
-        "* leave #{skip[:branch]} alone: checked out in #{TerminalText.line(skip[:worktree])}"
+        "* leave #{skip[:branch]} alone: checked out in #{TerminalText.line(skip[:worktree])}; " \
+          "to move it back, run there: git reset --keep #{skip[:to]}"
       end
 
       def branch_lines(plan) = [*plan[:branches], *plan[:skipped]].map { |c| branch_line(c) }

@@ -10,7 +10,7 @@ module Gitflash
       @bash = bash
     end
 
-    # { branches: [{branch, from, to}], skipped: [{branch, worktree}], head: {from, to} | nil,
+    # { branches: [{branch, from, to}], skipped: [{branch, to, worktree}], head: {from, to} | nil,
     #   worktree: bool, stashes: [sha] }
     def plan
       @plan ||= {
@@ -52,7 +52,7 @@ module Gitflash
     def head_steps
       return [] unless plan[:head]
 
-      branch = @snapshot.head[:branch]
+      branch = head_branch
       sha = @snapshot.head[:sha]
       if @snapshot.scope?('worktree')
         detach = ['update-ref', '--no-deref', 'HEAD', sha]
@@ -88,11 +88,17 @@ module Gitflash
     def branch_plan
       @branch_plan ||= begin
         changes = @snapshot.scope?('branches') ? branch_changes : []
-        elsewhere = Worktrees.new(repo: Repo.new(bash: @bash), bash: @bash).elsewhere
         skipped, branches = changes.partition { |c| elsewhere.key?(c[:branch]) }
-        [branches, skipped.map { |c| { branch: c[:branch], worktree: elsewhere[c[:branch]] } }]
+        [branches, skipped.map { |c| c.slice(:branch, :to).merge(worktree: elsewhere[c[:branch]]) }]
       end
     end
+
+    # Branch name => path of the other worktree that has it checked out
+    def elsewhere = @elsewhere ||= Worktrees.new(repo: Repo.new(bash: @bash), bash: @bash).elsewhere
+
+    # The branch HEAD goes back to. When another worktree has it checked out, HEAD is detached
+    # at the saved commit instead: two worktrees on one branch leave one behind its tip.
+    def head_branch = @snapshot.head[:branch].then { |branch| branch unless elsewhere.key?(branch) }
 
     def branch_changes
       tips = current_tips
@@ -103,13 +109,11 @@ module Gitflash
 
     def head_change
       current = current_head
-      target = @snapshot.head
-      same = if target[:branch]
-               current[:branch] == target[:branch]
-             else
-               current[:branch].nil? && current[:sha] == target[:sha]
-             end
-      same ? nil : { from: current[:branch] || current[:sha], to: target[:branch] || target[:sha] }
+      branch = head_branch
+      sha = @snapshot.head[:sha]
+      return if branch ? current[:branch] == branch : current == { branch: nil, sha: sha }
+
+      { from: current[:branch] || current[:sha], to: branch || sha }
     end
 
     def current_head
