@@ -235,6 +235,8 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 - Development only: removed the unused `awesome_print` and `pry` gems; one helper builds a git result instead of four copies; the hook's note about ignored files uses the same listing as `wt remove`; a spec covers writing settings through a symbolic link
 - Fix: a global option written before the command (`gitflash --dry-run checkout main`, `gitflash --json delete x`) printed the command's help with exit 0 and ran nothing. The command now runs as if the option came after it, so an unknown branch is reported as `unknown_branch` with exit 2
 
+- Add `snapshot_limit` in `.gitflash.yml` (default 100, at least 10): after each new snapshot, gitflash keeps the newest `snapshot_limit` snapshots in the repository and deletes the older ones, so snapshots from the hook no longer grow without limit. **Changed default:** snapshots past the 100 newest are deleted without asking and cannot be restored; raise `snapshot_limit` to keep more. The snapshot `undo` restores is never deleted by that undo
+
 Fixes to shell completion, found by testing it in real shells:
 
 - bash: load completion with `eval "$(gitflash completion bash)"`. The `source <(gitflash completion bash)` line in the README and in `gitflash help completion` loaded nothing in bash 3.2, the bash that ships with macOS, and gave no error. Replace that line in `~/.bashrc`

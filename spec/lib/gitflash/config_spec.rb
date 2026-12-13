@@ -18,6 +18,16 @@ RSpec.describe Gitflash::Config do
     expect(config).to eq(described_class.defaults)
     expect(config.stale_days).to eq(30)
     expect(config.protected_patterns).to eq([])
+    expect(config.snapshot_limit).to eq(100)
+  end
+
+  it 'reads snapshot_limit and refuses a budget under 10' do
+    write_repo("snapshot_limit: 25\n")
+    expect(config.snapshot_limit).to eq(25)
+
+    write_repo("snapshot_limit: 9\n")
+    expect { described_class.load(root: root, home: home) }
+      .to raise_error(Gitflash::UsageError, /'snapshot_limit' must be a whole number, 10 or more/)
   end
 
   it 'lets the repository file win over the user file, key by key' do

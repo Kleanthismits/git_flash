@@ -24,6 +24,7 @@ One place reads the files and checks them, so commands receive a plain value. An
 - `worktree_dir` is a template with only `%<repo>s` and `%<branch>s`, at most 512 characters, substituted as plain text (`ConfigKeys.template?`, `Config#worktree_path`); no `format`, so no width directives.
 - `protected` adds to the fixed rule in [[delete]]; it never removes it.
 - `snapshot_exclude` (list of patterns, default none; both files add up): untracked files whose path, name or any directory above matches (`Config#snapshot_excluded?`, `File.fnmatch` with `FNM_PATHNAME | FNM_DOTMATCH`; so `secrets` and `secrets/*` cover `secrets/team/token`) stay out of snapshots ([[state-capture]]).
+- `snapshot_limit` (whole number, default 100, at least `ConfigKeys::MIN_SNAPSHOT_LIMIT` = 10, so `undo` and the snapshot it saves first always fit): how many snapshots [[snapshot-store]] keeps; repository file wins over user file. On by default: older snapshots are deleted without asking.
 
 ## Connected to
 
@@ -33,7 +34,7 @@ One place reads the files and checks them, so commands receive a plain value. An
 ## If you change this
 
 - **Hits:** every command that reads a setting; the error enum in [[json-schema]]; user files on disk (a renamed key now fails loudly).
-- **Does not hit:** [[snapshot-store]].
+- **Does not hit:** [[snapshot-store]], except `snapshot_limit`, which it reads in `Snapshots#limit`.
 
 ## Surfaces
 

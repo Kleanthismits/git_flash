@@ -62,7 +62,7 @@ module Gitflash
 
       def apply(snapshot, restore, plan)
         before = snapshots.create(reason: "before undo #{snapshot.id}", scope: restore.scope,
-                                  branches: snapshot.branches.keys)
+                                  branches: snapshot.branches.keys, keep: [snapshot.id])
         failure = restore.apply
         raise_failure(failure, before, plan) if failure
 

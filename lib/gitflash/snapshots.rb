@@ -15,21 +15,34 @@ module Gitflash
     REF_PREFIX = 'refs/gitflash/snapshots/'
     SCOPES = %w[branches head worktree stashes].freeze
 
-    def initialize(bash: Git::BashCommand, clock: -> { Time.now })
+    # `limit` overrides the `snapshot_limit` setting (see #prune)
+    def initialize(bash: Git::BashCommand, clock: -> { Time.now }, limit: nil)
       @bash = bash
       @clock = clock
+      @limit = limit
       @capture = StateCapture.new(bash: bash)
     end
 
     # Saves the current state. `branches` limits the recorded branches (nil records all).
     # Returns the latest snapshot instead, marked `reused?`, when nothing changed since it was
     # taken: its id is older than the change, but undo with it restores the state before it.
-    def create(reason:, scope: SCOPES, branches: nil)
+    # `keep` names snapshots the size budget must not delete, such as the one undo restores.
+    def create(reason:, scope: SCOPES, branches: nil, keep: [])
       state = @capture.call(scope, branches)
       latest = list.first
       return ReusedSnapshot.new(latest) if latest&.state == state
 
-      store(Snapshot.new(**identity, reason: reason, **state))
+      snapshot = store(Snapshot.new(**identity, reason: reason, **state))
+      prune_after_store(keep + [snapshot.id])
+      snapshot
+    end
+
+    # Applies the size budget: deletes every snapshot past the newest `snapshot_limit`, except
+    # those in `keep`, the same way `gc` deletes them. Returns the deleted ids.
+    def prune(keep: [])
+      old = list.drop(limit).reject { |snapshot| keep.include?(snapshot.id) }
+      old.each { |snapshot| delete(snapshot.id) }
+      old.map(&:id)
     end
 
     # Snapshots, newest first. A ref whose message is not a snapshot is skipped with a warning,
@@ -74,6 +87,18 @@ module Gitflash
 
     def git(*)
       @bash.exec('git', *)
+    end
+
+    # The snapshot is already saved, so a failed prune must not stop the change it protects
+    # (undo restores right after its own snapshot); the next snapshot prunes again
+    def prune_after_store(keep)
+      prune(keep: keep)
+    rescue Gitflash::Error => e
+      warn "gitflash: could not delete old snapshots (#{e.message.lines.first&.strip})"
+    end
+
+    def limit
+      @limit ||= Config.load(root: Repo.new(bash: @bash).main_root).snapshot_limit
     end
 
     # Ids sort by time down to the microsecond, so several snapshots within one second still
