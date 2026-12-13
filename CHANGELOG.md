@@ -225,8 +225,11 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 - Releases are published with `rubygems/release-gem` 1.5.0
 - Development and CI only: SimpleCov itself fails the RSpec run below 85% line coverage, or 70% for one file, on every Ruby in CI. It replaces `simplecov-check-action`, whose check-run update sometimes failed with a 404, and CI no longer needs `checks: write`. `ruby/setup-ruby` 1.344.0
 
-## [Unreleased]
+## [0.9.0.beta3] - 2026-12-13
 
+Third beta of the distribution release: fixes found in an audit, a cap on the number of snapshots, and shell completion fixes. Install with `gem install gitflash --pre`. Needs git 2.36 or newer.
+
+- Tested with `mcp` 1.13.1; the requirement stays `~> 1.8`
 - Fix: `undo` moved a branch back even when another worktree had it checked out, so that worktree's files sat behind the new tip and its new commits showed as staged reverse changes. Such a branch is now left alone and listed in the new optional `skipped` plan field (`{branch, to, worktree}`); the text output says `leave <branch> alone`. To move it back, run `git reset --keep <to>` in that worktree: it moves the branch and its files together. If the snapshot's HEAD was on a branch another worktree has checked out, HEAD is now detached at the saved commit instead of attached to that branch
 - Fix: the Claude Code hook's early exit for commands without `git` checked the whole hook input, so a project path or transcript path containing "git" defeated it. It now checks only the command, and sends any command with quotes, escapes, expansions or globs through the full check, since those can spell git without the word (`g''it`). Plain commands without `git` return in about 0.13 s instead of 0.4 s
 - Fix: `clean --stale DAYS` and `wt clean --stale DAYS` read a number with a leading 0 as octal, so `--stale 010` selected branches idle for 8 days and `--stale 08` was refused. DAYS is now read in base 10, as `gc --older-than` already was
@@ -234,7 +237,6 @@ Second beta of the distribution release. gitflash itself has not changed since 0
 - `delete` and `clean` find checked-out branches with one `git worktree list` instead of working out merge status and running `git status` in every worktree
 - Development only: removed the unused `awesome_print` and `pry` gems; one helper builds a git result instead of four copies; the hook's note about ignored files uses the same listing as `wt remove`; a spec covers writing settings through a symbolic link
 - Fix: a global option written before the command (`gitflash --dry-run checkout main`, `gitflash --json delete x`) printed the command's help with exit 0 and ran nothing. The command now runs as if the option came after it, so an unknown branch is reported as `unknown_branch` with exit 2
-
 - Add `snapshot_limit` in `.gitflash.yml` (default 100, at least 10): after each new snapshot, gitflash keeps the newest `snapshot_limit` snapshots in the repository and deletes the older ones, so snapshots from the hook no longer grow without limit. **Changed default:** snapshots past the 100 newest are deleted without asking and cannot be restored; raise `snapshot_limit` to keep more. The snapshot `undo` restores is never deleted by that undo
 
 Fixes to shell completion, found by testing it in real shells:

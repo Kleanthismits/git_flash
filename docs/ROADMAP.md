@@ -135,7 +135,7 @@ All of them use the same JSON contract.
 
 ### Phase 5 — Distribution and codebase (0.9.0) — implemented, in beta
 
-0.9.0.beta1 and 0.9.0.beta2 are released. beta2 has no change to gitflash itself, only to dependencies and CI.
+0.9.0.beta1, 0.9.0.beta2 and 0.9.0.beta3 are released. beta2 has no change to gitflash itself, only to dependencies and CI. beta3 adds fixes, the snapshot size budget and the shell completion fixes.
 
 - **Trusted publishing** — implemented. `.github/workflows/release.yml` runs on a `v*` tag push: it checks the tag against `Gitflash::VERSION`, runs RSpec and publishes with `rubygems/release-gem` (`id-token: write`, `release` environment). rubygems.org must list the repository, `release.yml` and the `release` environment as a trusted publisher.
 - **Dependabot** for Bundler and GitHub Actions — done before this phase (`.github/dependabot.yml`).
@@ -154,7 +154,7 @@ All of them use the same JSON contract.
 **Planned:**
 
 - **Hooks for other agents** — not started. The hook from phase 2 works only for Claude Code (`gitflash hook claude`). Other agent CLIs, such as Codex CLI, Gemini CLI and Cursor, have their own pre-command hooks. Supporting them is standard 2 applied to the whole niche: "plain git, any agent". Each agent gets its own `gitflash hook <agent>` adapter that maps the agent's hook input and output to the existing rules; the rules and the snapshots stay shared. Start with the agent whose hook format is closest to Claude Code's, after checking each agent's current hook documentation.
-- **Snapshot size budget** — built, unreleased. `snapshot_limit` in `.gitflash.yml` (default 100, at least 10) caps the number of snapshots across the repository; after each new snapshot gitflash deletes the oldest past the limit, never the new one or the one `undo` restores. A count, not age (`gc --older-than` covers age) or bytes (snapshots share objects, so a snapshot has no size of its own). Still open: `Snapshots#create` parses every snapshot to compare with the newest; the budget bounds that list, and a cheaper check is a separate change.
+- **Snapshot size budget** — released in 0.9.0.beta3. `snapshot_limit` in `.gitflash.yml` (default 100, at least 10) caps the number of snapshots across the repository; after each new snapshot gitflash deletes the oldest past the limit, never the new one or the one `undo` restores. A count, not age (`gc --older-than` covers age) or bytes (snapshots share objects, so a snapshot has no size of its own). Still open: `Snapshots#create` parses every snapshot to compare with the newest; the budget bounds that list, and a cheaper check is a separate change.
 - **Homebrew formula** — not started. A gem is installed for one Ruby: in a repository whose `.ruby-version` names another Ruby, rbenv and similar managers find no `gitflash`. An agent runs gitflash in whatever repository it works in, and the Claude Code plugin starts `gitflash mcp` and the hook the same way, so a missing command makes them fail. A formula installs gitflash with Homebrew's own Ruby and its gems in one place, so one `gitflash` stays on `PATH` whatever Ruby a project uses. Install with `brew install` from a tap first (`Kleanthismits/homebrew-tap`); homebrew-core asks for a project with more users. The release workflow can update the formula's URL and sha256 on each `v*` tag. RubyGems stays the main channel and covers platforms Homebrew does not.
 
 **Open decisions** (decide before 1.0, then move each to Planned, Deferred or Out of scope):
