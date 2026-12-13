@@ -1,0 +1,5 @@
+# Review draft pull requests too: docs/pull-requests.md opens every pull request as a draft
+# and wants the review before it is marked ready.
+reviews:
+  auto_review:
+    drafts: true

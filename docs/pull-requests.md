@@ -22,7 +22,7 @@ Settle the direction first. For a new command, a changed default or a contract c
 A medium or high tier change (see below) gets a review from a reader with fresh context before the maintainer looks. Fix what it finds. Any one of these counts:
 
 - Before opening: an agent that has not seen the work, given the diff and `REVIEW.md` (in Claude Code: `/code-review`, and `/security-review` for a high tier change).
-- After opening: the review bot. It needs a pull request to exist and does not run by itself here. Open the pull request as a draft, tick "Trigger review" in the bot's comment, answer its findings, then mark the pull request ready.
+- After opening: the review bot. It needs a pull request to exist. Open the pull request as a draft: the bot reviews drafts by itself (`.coderabbit.yaml`) and reviews each new push. Answer its findings, then mark the pull request ready.
 
 ## Size
 
