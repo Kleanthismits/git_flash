@@ -4,8 +4,8 @@ cluster: hooks
 universe: live
 status: verified
 entity: .claude-plugin/plugin.json
-verified_on: 2026-10-31
-verified_at: cb4cd75 plus the plugin (phase 4)
+verified_on: 2026-12-13
+verified_at: 497528d plus the 0.9.0.beta3 version bump
 ---
 
 # Claude Code plugin
