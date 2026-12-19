@@ -6,7 +6,7 @@
 # command counts: cwd, transcript_path and tool output often contain "git" too. A command with
 # quotes, escapes, expansions or globs can spell git without the word (g''it, $G, g?t), so it
 # takes the full path, as does input that cannot be read this way.
-if ARGV.first(2) == %w[hook claude]
+if ARGV[0] == 'hook' && %w[claude codex].include?(ARGV[1])
   input = $stdin.read
   command = begin
     require 'json'

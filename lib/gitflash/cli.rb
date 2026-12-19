@@ -174,7 +174,7 @@ module Gitflash
       run_command('gc', Commands::Gc)
     end
 
-    desc 'hook SUBCOMMAND', 'Claude Code hooks: install them and check they are active'
+    desc 'hook SUBCOMMAND', 'Claude Code and Codex hooks: install them and check they are active'
     subcommand 'hook', HookCli
 
     desc 'skill SUBCOMMAND', 'The Agent Skill that teaches agents to use gitflash'
