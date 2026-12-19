@@ -79,6 +79,13 @@ Requires Ruby 3.3+ and git 2.36+ (the worktree commands read `git worktree list 
 
 Prerelease versions (named like `0.7.0.beta3`) are only installed when you ask for them: `gem install gitflash --pre`, or the exact version in a Gemfile.
 
+With Homebrew (1.0.0.beta1 or newer), so one `gitflash` stays on `PATH` whatever Ruby a project's `.ruby-version` names:
+
+```bash
+brew tap kleanthismits/gitflash https://github.com/Kleanthismits/git_flash
+brew install gitflash
+```
+
 Shell completion for commands, options, branch names and paths:
 
 ```bash
@@ -98,6 +105,7 @@ Pick one. Details for each are in [Agent integrations](https://github.com/Kleant
 | Claude Code plugin | `/plugin marketplace add Kleanthismits/git_flash`, then `/plugin install gitflash@gitflash` | Hook, MCP server and skill in one install (gem 0.8.0 or newer) |
 | Hook and skill | `gitflash hook install` and `gitflash skill install` | Snapshots before destructive plain git commands; the agent learns to prefer gitflash |
 | MCP server | `claude mcp add gitflash -- gitflash mcp` | gitflash as MCP tools, with your approval before destructive changes |
+| Codex CLI hook | `gitflash hook install --agent codex`, then trust it with `/hooks` in Codex | Snapshots before destructive plain git commands run by Codex (1.0.0.beta1 or newer) |
 
 Do not combine the plugin with `gitflash hook install`, or the hook runs twice.
 
@@ -119,7 +127,7 @@ Run `gitflash` inside a git repository for the list, and `gitflash help <command
 | `gitflash snapshot` | Save the current state on request (`--scope`, `--message`) |
 | `gitflash snapshots` | List snapshots, newest first |
 | `gitflash gc` | Delete snapshots older than 30 days (`--older-than DAYS`) |
-| `gitflash hook install`, `hook status` | Protect plain git commands run by Claude Code, and check where the hook applies |
+| `gitflash hook install`, `hook status` | Protect plain git commands run by Claude Code or Codex CLI (`--agent codex`), and check where the hook applies |
 | `gitflash skill install`, `skill show` | Install or print the gitflash Agent Skill |
 | `gitflash mcp` | Run an MCP server for the current repository on stdio |
 | `gitflash schema` | Print the JSON Schema of the `--json` output |

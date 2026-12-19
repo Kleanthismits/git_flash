@@ -20,7 +20,7 @@ If the gitflash MCP tools are available (`list_branches`, `delete_branches`, ...
 5. Do not pass `--yes` to commands the user did not ask for. Show the plan and ask when the change is larger than the request.
 6. A command that chooses what to change by a rule (`clean`, `wt clean`) can select more than the user expects. Show the user the list from the plan and wait for their OK before `--yes`, unless they named every item themselves.
 7. After a change, keep the `undo.command` from the output. Tell the user how to undo it.
-8. Do not save a snapshot yourself before a plain git command when the gitflash hook is installed (`gitflash hook status`, or the gitflash Claude Code plugin): the hook saves one before every risky git command and tells you its undo command. Use `gitflash snapshot` only when no hook is installed, or to mark a point the user wants to come back to.
+8. Do not save a snapshot yourself before a plain git command when the gitflash hook protects the agent you are (Claude Code: `gitflash hook status` or the gitflash plugin; Codex: `gitflash hook status --agent codex`, and Codex runs it only after the user trusts it with `/hooks`, so ask the user when unsure): the hook saves one before every risky git command and tells you its undo command. Use `gitflash snapshot` only when no hook is installed, or to mark a point the user wants to come back to.
 
 ## The JSON envelope
 
@@ -45,6 +45,8 @@ Every `--json` run prints one object (the full JSON Schema: `gitflash schema`):
 - `error.code`: a stable identifier to branch on, for example `unknown_branch`, `protected_branch`, `confirmation_required`, `conflict`, `invalid_config`. The message is for people.
 
 Exit codes: `0` success, `1` an error (for example a git command failed), `2` invalid usage or a confirmation is needed.
+
+Schema version 1 is stable from gitflash 1.0: later 1.x releases only add commands, optional fields, `status` values and `error.code` values. Ignore fields you do not know; read an unknown `status` by `ok` and an unknown `error.code` by the exit code. A breaking change would print `"schema": 2`.
 
 ## Confirmation
 

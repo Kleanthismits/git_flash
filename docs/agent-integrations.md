@@ -1,10 +1,10 @@
 # Agent integrations
 
-gitflash reaches AI coding agents in four ways. The MCP server and the skill use the same [JSON contract](json-contract.md) as the CLI; the hook speaks Claude Code's own hook protocol.
+gitflash reaches AI coding agents in four ways. The MCP server and the skill use the same [JSON contract](json-contract.md) as the CLI; the hook speaks the agent's own hook protocol (Claude Code's, which Codex CLI also uses).
 
 | Integration | What it does |
 | --- | --- |
-| [Hook](#hook) | Snapshots the repository before Claude Code runs a destructive plain git command, and marks branches the agent creates |
+| [Hook](#hook) | Snapshots the repository before Claude Code or Codex CLI runs a destructive plain git command, and marks branches the agent creates |
 | [Claude Code plugin](#claude-code-plugin) | Installs the hook, the MCP server and the skill in one step |
 | [Agent Skill](#agent-skill) | Tells an agent when to use gitflash instead of plain git, and how to read its output |
 | [MCP server](#mcp-server) | Serves gitflash as MCP tools, with approval for destructive changes |
@@ -30,6 +30,23 @@ Where the hook goes, following Claude Code's own rules:
 | `user` | `~/.claude/settings.json` | Every session |
 
 Claude Code reloads settings files, so running sessions pick the hook up without a restart. Run `gitflash hook status` in the directory where you start Claude Code to check which files apply and whether the `gitflash` executable is found.
+
+### Codex CLI
+
+Codex CLI sends the same hook input as Claude Code, so `gitflash hook codex` applies the same rules: snapshots before destructive git commands, and branch marking after commands that create branches.
+
+```bash
+gitflash hook install --agent codex
+```
+
+| Scope | File | Applies to |
+| --- | --- | --- |
+| `project` (default) | `.codex/hooks.json` at the repository top level | Codex sessions in the repository, when you trust the project |
+| `user` | `$CODEX_HOME/hooks.json` (`~/.codex/hooks.json`) | Every Codex session |
+
+- Codex runs a new or changed hook only after you trust it: open `/hooks` in Codex (or Settings > Hooks in the desktop app) and trust the gitflash entries. Until then Codex skips the hook and commands run unprotected.
+- Modes are `snapshot` (default) and `deny`. Codex has no ask decision: it would mark the hook as failed and run the command, so there is no `ask` mode.
+- `gitflash hook status --agent codex` lists the Codex files and whether each holds the hook.
 
 ## Claude Code plugin
 

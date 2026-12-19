@@ -4,8 +4,8 @@ cluster: hooks
 universe: live
 status: verified
 entity: lib/gitflash/hook/claude.rb
-verified_on: 2026-10-24
-verified_at: 6b41e31 plus the fixes for #34, #35, #37 and #41
+verified_on: 2026-12-19
+verified_at: 11d6db8 plus the 1.0.0.beta1 changes (Codex hook)
 ---
 
 # Claude hook
@@ -28,6 +28,7 @@ The agent keeps using plain git. The hook snapshots first and tells the agent ho
 - A target without branch names (`xargs git branch -D < list`, `git update-ref -d` with no `refs/heads/` argument) saves every branch (`branches` returns nil), not none.
 - The `:current` branch is read from the full ref with `refs/heads/` removed (`claude.rb`), so a tag named like the branch cannot change the name saved.
 - Output is Claude Code's hook protocol (`hookSpecificOutput`, `additionalContext`, `permissionDecision`), not gitflash's envelope (`claude.rb`).
+- **Codex CLI:** `gitflash hook codex` is `Hook::Codex < Hook::Claude` (`lib/gitflash/hook/codex.rb`). Codex sends the same input and reads the same output, so only `MODES` differs: `snapshot` and `deny`. Codex has no ask decision (it marks the hook failed and runs the command). `HookCli#run_hook` serves both commands; `HookCli.terminal_note(agent, name)` replaced `TERMINAL_NOTE`. `bin/gitflash`'s fast path covers `hook claude` and `hook codex`, and only for arguments the hook accepts (no argument, or `--mode` with a mode of that agent); anything else goes to Thor to be refused (`bin/gitflash:9-15`). The directory is `dir_of(data)`: `tool_input.workdir` (Codex's shell tool may set it), expanded against `cwd`, else `cwd` (`claude.rb`).
 - `HookCli#claude` rescues `StandardError`, warns and exits 0 (`lib/gitflash/hook_cli.rb`). The output then comes from `Hook::Failure.output` (`lib/gitflash/hook/failure.rb`): nothing in snapshot mode or for PostToolUse input, otherwise `permissionDecision` `ask` / `deny` with `Messages.failure`. If that output cannot be written either (stdin or stdout fails), ask and deny mode exit 2, which Claude Code reads as a block; snapshot mode still exits 0. It does not use [[command-runner]] or [[ui-output]].
 - Each snapshot the hook saves runs the size budget ([[snapshot-store]] `prune`), so a busy agent session deletes the oldest snapshots past `snapshot_limit`; the hook does not say which. Undo advice always names the new snapshot, which is never pruned.
 - A snapshot that raises (unreadable file, `index.lock`, bad snapshot ref) is warned about in `save` and counts as unsaved, so `ask` still asks.
@@ -43,18 +44,18 @@ The agent keeps using plain git. The hook snapshots first and tells the agent ho
 
 ## If you change this
 
-- **Hits:** every Claude Code Bash call where the hook is installed; the `gitflash undo ID` advice string; [[hook-install]] (`PATTERN` matches `gitflash hook claude`, `settings.rb`).
+- **Hits:** every Claude Code and Codex Bash call where the hook is installed; the `gitflash undo ID` advice string; [[hook-install]] (`Settings#command` is `gitflash hook <agent>`, matched by `Settings#entry`). A Claude-only output field breaks Codex too: check Codex's hook docs before adding one.
 - **Hits (post):** `hook_event_name` handling in `Hook::Claude#call`; a PostToolUse input must never reach the snapshot path.
 - **Does not hit:** [[json-schema]] (`hook claude` is not in the `command` enum), [[exit-codes]].
-- **Outside-in:** Claude Code's hook input/output protocol; `.claude/settings*.json` entries. A protocol change on Claude's side breaks this with no error (exit 0).
+- **Outside-in:** Claude Code's and Codex's hook input/output protocol; `.claude/settings*.json` and `.codex/hooks.json` entries. A protocol change on either side breaks this with no error (exit 0).
 
 ## Surfaces
 
 | Surface | Role |
 |---|---|
-| Claude Code | calls, reads stdout JSON |
+| Claude Code, Codex CLI | call, read stdout JSON |
 | agent | reads `additionalContext` |
 
 ## See
 
-- Source: `lib/gitflash/hook/claude.rb`, `lib/gitflash/hook/failure.rb`, `lib/gitflash/hook_cli.rb`
+- Source: `lib/gitflash/hook/claude.rb`, `lib/gitflash/hook/codex.rb`, `lib/gitflash/hook/failure.rb`, `lib/gitflash/hook_cli.rb`

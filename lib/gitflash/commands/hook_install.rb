@@ -5,12 +5,12 @@ require 'shellwords'
 
 module Gitflash
   module Commands
-    # Registers `gitflash hook claude` as a Claude Code hook for Bash commands: PreToolUse
-    # (snapshots before destructive git commands) and PostToolUse (marks branches an agent
-    # created). Merges into the settings file and keeps everything else in it.
+    # Registers `gitflash hook claude` as a Claude Code hook for Bash commands (or, with
+    # `--agent codex`, `gitflash hook codex` as a Codex CLI hook): PreToolUse (snapshots before
+    # destructive git commands) and PostToolUse (marks branches an agent created). Merges into
+    # the settings file and keeps everything else in it.
     class HookInstall < Base
       SCOPES = Hook::Settings::SCOPES
-      MARKING_COMMAND = 'gitflash hook claude'
 
       # From the weakest protection to the strongest
       STRENGTH = %w[snapshot ask deny].freeze
@@ -34,18 +34,26 @@ module Gitflash
       end
 
       def build_plan
-        scope = choice(:scope, SCOPES, 'local')
+        scopes = settings.agent_scopes
+        scope = choice(:scope, scopes, scopes.first)
         file = settings.path(scope)
         refuse_symlink!(file) unless scope == 'user'
-        { scope: scope, file: file, marking_command: MARKING_COMMAND,
+        { agent: agent, scope: scope, file: file, marking_command: settings.command,
           applies_to: settings.applies_to(scope) }
       end
+
+      def agent
+        choice(:agent, Hook::Settings::AGENTS, 'claude')
+      end
+
+      # Claude Code reloads settings in running sessions; Codex asks the user to trust the hook
+      def running_note = agent == 'codex' ? '' : ', including running ones'
 
       # Without --mode the installed mode is kept, so running install again to add the
       # PostToolUse hook never turns ask or deny off. A weaker --mode needs --downgrade.
       def add_mode(plan, entry)
         previous = entry && installed_mode(entry['command'])
-        mode = options[:mode] ? choice(:mode, Hook::Claude::MODES, 'snapshot') : previous
+        mode = options[:mode] ? choice(:mode, settings.modes, 'snapshot') : previous
         mode ||= 'snapshot'
         refuse_downgrade!(previous, mode) if previous
         plan[:mode] = mode
@@ -57,18 +65,22 @@ module Gitflash
       # it has no --mode; a --mode gitflash does not know is refused, never read as snapshot,
       # so a reinstall cannot quietly weaken it
       def installed_mode(command)
-        words = Shellwords.split(command.to_s)
-        index = words.index { |word| word == '--mode' || word.start_with?('--mode=') }
-        return 'snapshot' unless index
-
-        mode = words[index] == '--mode' ? words[index + 1] : words[index].delete_prefix('--mode=')
-        return mode if Hook::Claude::MODES.include?(mode)
+        mode = mode_word(Shellwords.split(command.to_s))
+        return mode if settings.modes.include?(mode)
 
         raise Error.new("The installed hook command `#{command}` has a mode gitflash cannot " \
                         'read; fix or remove it, then install again', code: 'invalid_settings')
       rescue ArgumentError
         raise Error.new("The installed hook command `#{command}` cannot be parsed",
                         code: 'invalid_settings')
+      end
+
+      # The value of --mode in the split command, `snapshot` when it has none
+      def mode_word(words)
+        index = words.index { |word| word == '--mode' || word.start_with?('--mode=') }
+        return 'snapshot' unless index
+
+        words[index] == '--mode' ? words[index + 1] : words[index].delete_prefix('--mode=')
       end
 
       def refuse_downgrade!(previous, mode)
@@ -91,16 +103,16 @@ module Gitflash
       end
 
       def settings
-        @settings ||= Hook::Settings.new(options[:scope] == 'user' ? nil : repo)
+        @settings ||= Hook::Settings.new(options[:scope] == 'user' ? nil : repo, agent: agent)
       end
 
       def install(data, entry, marking, plan)
         entry ? entry['command'] = plan[:command] : add_entry(data, 'PreToolUse', plan[:command])
-        add_entry(data, Hook::Claude::POST_EVENT, MARKING_COMMAND) unless marking
+        add_entry(data, Hook::Claude::POST_EVENT, settings.command) unless marking
         write_atomically(plan[:file], "#{JSON.pretty_generate(data)}\n")
         ui.report(status: 'done', plan: plan, result: plan,
                   text: "Installed the gitflash hook in #{plan[:file]} (#{mode_text(plan)}).\n" \
-                        "It applies to #{plan[:applies_to]}, including running ones.")
+                        "It applies to #{plan[:applies_to]}#{running_note}.")
       end
 
       def choice(name, allowed, default)
@@ -111,7 +123,7 @@ module Gitflash
       end
 
       def hook_command(mode)
-        mode == 'snapshot' ? 'gitflash hook claude' : "gitflash hook claude --mode #{mode}"
+        mode == 'snapshot' ? settings.command : "#{settings.command} --mode #{mode}"
       end
 
       def mode_text(plan)

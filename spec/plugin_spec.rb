@@ -27,10 +27,9 @@ RSpec.describe 'Claude Code plugin' do # rubocop:disable RSpec/DescribeClass
   it 'registers the hook as hook install does, before and after Bash commands' do
     %w[PreToolUse PostToolUse].each do |event|
       groups = plugin.dig('hooks', event)
-      hook = { 'type' => 'command', 'command' => Gitflash::Commands::HookInstall::MARKING_COMMAND,
+      hook = { 'type' => 'command', 'command' => Gitflash::Hook::Settings.new(nil).command,
                'timeout' => 30 }
       expect(groups).to eq([{ 'matcher' => 'Bash', 'hooks' => [hook] }])
-      expect(groups.dig(0, 'hooks', 0, 'command')).to match(Gitflash::Hook::Settings::PATTERN)
     end
   end
 

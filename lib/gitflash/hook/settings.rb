@@ -11,16 +11,35 @@ module Gitflash
     #            repository's top level, so it applies to sessions started there
     #   user     ~/.claude/settings.json, for every session
     # Claude Code reloads these files in running sessions, so no restart is needed.
+    #
+    # For Codex CLI (agent `codex`) the files are hooks.json, in the same shape:
+    #   project  .codex/hooks.json at the repository top level, loaded in a trusted project
+    #   user     $CODEX_HOME/hooks.json (~/.codex/hooks.json)
     class Settings
+      AGENTS = %w[claude codex].freeze
       SCOPES = %w[local project user].freeze
-      PATTERN = /\bgitflash hook claude\b/
+      CODEX_SCOPES = %w[project user].freeze
+
+      attr_reader :agent
 
       # `repo` is nil outside a git repository; only the user scope applies there
-      def initialize(repo)
+      def initialize(repo, agent: 'claude')
         @repo = repo
+        @agent = agent
+      end
+
+      def codex?
+        @agent == 'codex'
+      end
+
+      # The command that runs the hook for this agent, as installed
+      def command
+        "gitflash hook #{@agent}"
       end
 
       def path(scope)
+        return codex_path(scope) if codex?
+
         case scope
         when 'user' then File.join(Dir.home, '.claude', 'settings.json')
         when 'project' then File.join(@repo.toplevel, '.claude', 'settings.json')
@@ -28,8 +47,17 @@ module Gitflash
         end
       end
 
-      # Which Claude Code sessions read the file of a scope
+      def codex_path(scope)
+        return File.join(@repo.toplevel, '.codex', 'hooks.json') if scope == 'project'
+
+        home = ENV.fetch('CODEX_HOME', '')
+        File.join(home.empty? ? File.join(Dir.home, '.codex') : home, 'hooks.json')
+      end
+
+      # Which Claude Code (or Codex) sessions read the file of a scope
       def applies_to(scope)
+        return codex_applies_to(scope) if codex?
+
         case scope
         when 'user' then 'every Claude Code session'
         when 'project' then "Claude Code sessions started in #{@repo.toplevel}"
@@ -37,8 +65,24 @@ module Gitflash
         end
       end
 
+      def codex_applies_to(scope)
+        trust = 'once the hook is trusted (/hooks in Codex)'
+        return "every Codex session, #{trust}" if scope == 'user'
+
+        "Codex sessions in #{@repo.toplevel} when the project is trusted, #{trust}"
+      end
+
+      # The scopes this agent has; `scopes` is the ones that apply here
+      def agent_scopes
+        codex? ? CODEX_SCOPES : SCOPES
+      end
+
       def scopes
-        @repo ? SCOPES : %w[user]
+        @repo ? agent_scopes : %w[user]
+      end
+
+      def modes
+        codex? ? Codex::MODES : Claude::MODES
       end
 
       def read(path)
@@ -73,11 +117,11 @@ module Gitflash
         groups = hooks.is_a?(Hash) ? Array(hooks[event]) : []
         bash = groups.select { |group| bash_matcher?(group['matcher']) }
         bash.flat_map { |group| Array(group['hooks']) }
-            .find { |hook| hook['command'].to_s.match?(PATTERN) }
+            .find { |hook| hook['command'].to_s.match?(/\b#{command}\b/) }
       end
 
-      # Claude Code matches `matcher` against the tool name: empty or `*` is every tool, anything
-      # else is a pattern such as `Bash` or `Bash|Edit`
+      # Claude Code and Codex match `matcher` against the tool name: empty or `*` is every tool,
+      # anything else is a pattern such as `Bash` or `Bash|Edit`
       def bash_matcher?(matcher)
         return true if matcher.to_s.empty? || matcher == '*'
 

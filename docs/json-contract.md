@@ -56,3 +56,24 @@ gitflash delete old-feature another-branch --yes --json
 | `0` | Success |
 | `1` | A git command failed (for example a branch was not fully merged) |
 | `2` | Invalid usage or confirmation required |
+
+## Stability
+
+Schema version 1 is stable from gitflash 1.0. Agents and scripts can rely on it across every 1.x release.
+
+Allowed in a 1.x release, without a new schema version:
+
+- new commands
+- new optional fields in `plan`, `result`, `error` or a list item
+- new `status` values and new `error.code` values
+
+Clients must ignore fields they do not know, and treat an unknown `status` by `ok` and an unknown `error.code` by `exit_code`.
+
+Needs `"schema": 2`:
+
+- removing or renaming a field
+- changing a field's type or meaning
+- making an optional field required
+- changing an exit code
+
+The `schema` field of every envelope says which version a run prints. The CLI specs validate every JSON output they read against `schema/v1.json`, so a removed required field, a retyped field or a new required field fails the tests. A removed optional field fails only where a spec asserts it. The schema cannot check every part of the rule (for example, which exit code goes with which `error.code`, or a field whose meaning changes but whose type does not): those are kept by review against this section.

@@ -2,18 +2,31 @@
 
 module Gitflash
   module Commands
-    # Shows whether the gitflash hook protects Claude Code sessions in the current directory:
+    # Shows whether the gitflash hook protects Claude Code (or, with `--agent codex`, Codex)
+    # sessions in the current directory:
     # which settings files hold it, which sessions each file applies to, and whether the
     # gitflash executable the hook runs can be found.
     class HookStatus < Base
       def call
-        settings = Hook::Settings.new(inside_repo? ? repo : nil)
+        settings = Hook::Settings.new(inside_repo? ? repo : nil, agent: agent)
         files = settings.scopes.map { |scope| file_status(settings, scope) }
-        result = summary(files, find_executable)
+        result = { agent: agent, **summary(files, find_executable) }
         ui.report(status: 'done', result: result, text: text(result))
       end
 
       private
+
+      def agent
+        agent = options[:agent] || 'claude'
+        return agent if Hook::Settings::AGENTS.include?(agent)
+
+        usage_error!('invalid_options',
+                     "Unknown agent '#{agent}' (use #{Hook::Settings::AGENTS.join(', ')})")
+      end
+
+      def install_command
+        agent == 'claude' ? 'gitflash hook install' : "gitflash hook install --agent #{agent}"
+      end
 
       def inside_repo?
         repo.ensure_work_tree!
@@ -63,7 +76,7 @@ module Gitflash
         return active_headline(result) if result[:active]
 
         reason = if result[:executable]
-                   'run `gitflash hook install`'
+                   "run `#{install_command}`"
                  else
                    'the gitflash executable is not on PATH'
                  end
@@ -71,9 +84,14 @@ module Gitflash
       end
 
       def active_headline(result)
+        # Codex skips a hook until the user trusts it, which gitflash cannot see
+        if agent == 'codex'
+          return 'gitflash hook: installed for Codex; it protects sessions only once you trust ' \
+                 'it with /hooks in Codex'
+        end
         return 'gitflash hook: active, marks agent branches' if result[:marking]
 
-        'gitflash hook: active (branch marking off: run `gitflash hook install` again)'
+        "gitflash hook: active (branch marking off: run `#{install_command}` again)"
       end
     end
   end

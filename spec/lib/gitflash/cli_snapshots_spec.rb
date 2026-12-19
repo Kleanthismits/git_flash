@@ -159,7 +159,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
       expect(listing).not_to include('hook claude')
       expect(run_cli('hook', 'help',
                      'claude').stdout).to include('PostToolUse', 'Not meant to be run by hand')
-      expect(run_cli('help').stdout).to include('Claude Code hooks: install them')
+      expect(run_cli('help').stdout).to include('Claude Code and Codex hooks: install them')
     end
 
     it 'prints the Claude hook output for a destructive command' do
@@ -554,6 +554,92 @@ RSpec.describe Gitflash::Cli, :git_repo do
         Dir.chdir(dir) do
           expect(status_files(run_cli('hook', 'status', '--json').json)).to eq('user' => false)
         end
+      end
+    end
+  end
+
+  describe 'Codex hook' do
+    let(:root) { File.realpath(Dir.pwd) }
+    let(:hooks_file) { File.join(root, '.codex', 'hooks.json') }
+    let(:codex_home) { Dir.mktmpdir }
+
+    before { stub_const('ENV', ENV.to_h.merge('CODEX_HOME' => codex_home)) }
+    after { FileUtils.rm_rf(codex_home) }
+
+    it 'runs the same rules as the Claude hook, in snapshot and deny mode only' do
+      input = JSON.generate(hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd: Dir.pwd,
+                            tool_input: { command: 'git branch -D feature' })
+      allow($stdin).to receive(:read).and_return(input)
+
+      output = JSON.parse(run_cli('hook', 'codex').stdout)['hookSpecificOutput']
+      expect(output['additionalContext']).to include('gitflash undo')
+      denied = JSON.parse(run_cli('hook', 'codex', '--mode', 'deny').stdout)['hookSpecificOutput']
+      expect(denied).to include('permissionDecision' => 'deny')
+      expect(run_cli('hook', 'codex', '--mode', 'ask').status).not_to eq(0)
+    end
+
+    it 'prints a note naming the Codex install command in a terminal' do
+      allow($stdin).to receive(:tty?).and_return(true)
+      expect(run_cli('hook', 'codex').stdout)
+        .to include('run by Codex', 'gitflash hook install --agent codex')
+    end
+
+    it 'installs into the project hooks.json by default, before and after Bash commands' do
+      json = run_cli('hook', 'install', '--agent', 'codex', '--json').json
+      expect(json['result']).to include('agent' => 'codex', 'scope' => 'project',
+                                        'file' => hooks_file, 'command' => 'gitflash hook codex')
+      written = JSON.parse(File.read(hooks_file))
+      %w[PreToolUse PostToolUse].each do |event|
+        expect(written.dig('hooks', event)).to eq(
+          [{ 'matcher' => 'Bash',
+             'hooks' => [{ 'type' => 'command', 'command' => 'gitflash hook codex',
+                           'timeout' => 30 }] }]
+        )
+      end
+      expect(run_cli('hook', 'install', '--agent', 'codex', '--json').json['status']).to eq('noop')
+      expect(File).not_to exist(File.join(root, '.claude', 'settings.local.json'))
+    end
+
+    it 'installs deny mode into $CODEX_HOME for the user scope' do
+      run_cli('hook', 'install', '--agent', 'codex', '--scope', 'user', '--mode', 'deny')
+      written = JSON.parse(File.read(File.join(codex_home, 'hooks.json')))
+      expect(written.dig('hooks', 'PreToolUse', 0, 'hooks', 0, 'command'))
+        .to eq('gitflash hook codex --mode deny')
+    end
+
+    it 'refuses the ask mode and the local scope, which Codex does not have' do
+      ask = run_cli('hook', 'install', '--agent', 'codex', '--mode', 'ask', '--json')
+      expect(ask.status).to eq(2)
+      expect(ask.json.dig('error', 'message')).to include("Unknown mode 'ask'")
+      local = run_cli('hook', 'install', '--agent', 'codex', '--scope', 'local', '--json')
+      expect(local.json.dig('error', 'message')).to include("Unknown scope 'local'")
+      expect(File).not_to exist(hooks_file)
+    end
+
+    it 'reports the Codex files in hook status' do
+      json = run_cli('hook', 'status', '--agent', 'codex', '--json').json
+      expect(json['result']).to include('agent' => 'codex', 'active' => false)
+      expect(json.dig('result', 'files').map { |file| file['scope'] }).to eq(%w[project user])
+      run_cli('hook', 'install', '--agent', 'codex')
+      files = run_cli('hook', 'status', '--agent', 'codex', '--json').json.dig('result', 'files')
+      expect(files.first).to include('installed' => true, 'marking' => true)
+    end
+
+    it 'says a Codex install protects sessions only once trusted' do
+      run_cli('hook', 'install', '--agent', 'codex')
+      expect(run_cli('hook', 'status', '--agent', 'codex').stdout)
+        .to start_with('gitflash hook: installed for Codex; it protects sessions only once')
+    end
+
+    it 'refuses unknown modes even for a command the fast path would skip' do
+      bin = File.expand_path('../../../bin/gitflash', __dir__)
+      lib = File.expand_path('../../../lib', __dir__)
+      input = JSON.generate(tool_name: 'Bash', tool_input: { command: 'echo ok' })
+      [%w[codex --mode ask], %w[codex --mode=ask], %w[codex --mode bogus],
+       %w[claude --mode bogus]].each do |args|
+        _stdout, _stderr, status = Open3.capture3(RbConfig.ruby, '-I', lib, bin, 'hook', *args,
+                                                  stdin_data: input)
+        expect(status.exitstatus).not_to eq(0), args.join(' ')
       end
     end
   end

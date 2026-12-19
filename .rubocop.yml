@@ -9,6 +9,8 @@ AllCops:
   Exclude:
     - 'spec/dummy/**/*'
     - 'vendor/**/*'
+    # Homebrew's own style (`brew style`), not this project's
+    - 'Formula/**/*'
 
 Layout/SpaceInLambdaLiteral:
   Enabled: false
@@ -20,6 +22,7 @@ Metrics/MethodLength:
 Metrics/ClassLength:
   Exclude:
     - lib/gitflash/cli.rb
+    - lib/gitflash/hook_cli.rb
 
 # The MCP tool table: one entry per tool, no logic
 Metrics/ModuleLength:

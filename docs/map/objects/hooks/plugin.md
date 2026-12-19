@@ -5,7 +5,7 @@ universe: live
 status: verified
 entity: .claude-plugin/plugin.json
 verified_on: 2026-12-19
-verified_at: 00adb74 plus the 0.9.0 version bump
+verified_at: 11d6db8 plus the 1.0.0.beta1 changes (Codex hook)
 ---
 
 # Claude Code plugin
@@ -21,7 +21,7 @@ One install gives a Claude Code user the [[hook-claude]] hook, the [[mcp]] serve
 - `plugin.json`: `name` gitflash, `version` = `Gitflash::VERSION`, `skills` `./skills/` (the gem's `skills/gitflash/SKILL.md`), `mcpServers.gitflash` = `gitflash mcp`, `hooks` PreToolUse and PostToolUse with matcher `Bash`, command `gitflash hook claude`, timeout 30: the same entries [[hook-install]] writes in snapshot mode.
 - `marketplace.json`: marketplace `gitflash`, one plugin, `source` `./`.
 - Commands run by name from `PATH`: the plugin does nothing without the gem, and needs a gem with `mcp` (0.8.0 or newer).
-- `spec/plugin_spec.rb` checks the version, the hook entries against `HookInstall::MARKING_COMMAND` and `Settings::PATTERN`, the MCP command and that the skill path is the gem's skill. `claude plugin validate .` passes with warnings (no icon, `CLAUDE.md` at the root is not plugin context).
+- `spec/plugin_spec.rb` checks the version, the hook entries against `Hook::Settings.new(nil).command`, the MCP command and that the skill path is the gem's skill. `claude plugin validate .` passes with warnings (no icon, `CLAUDE.md` at the root is not plugin context).
 - Not seen by `hook status` ([[hook-install]] reads settings files only). With `hook install` too, the hook runs twice.
 
 ## Connected to
