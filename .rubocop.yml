@@ -9,6 +9,8 @@ AllCops:
   Exclude:
     - 'spec/dummy/**/*'
     - 'vendor/**/*'
+    # Homebrew's own style (`brew style`), not this project's
+    - 'Formula/**/*'
 
 Layout/SpaceInLambdaLiteral:
   Enabled: false
