@@ -24,7 +24,8 @@ class Gitflash < Formula
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/gitflash version")
+    # A HEAD build prints the checkout's version, not the HEAD label Homebrew gives it
+    assert_match(head? ? /\A\d+\.\d+\.\d+/ : version.to_s, shell_output("#{bin}/gitflash version"))
     system "git", "init", "--quiet"
     assert_match '"schema":1', shell_output("#{bin}/gitflash branches --json")
   end

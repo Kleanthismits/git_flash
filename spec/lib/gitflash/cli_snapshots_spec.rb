@@ -624,5 +624,20 @@ RSpec.describe Gitflash::Cli, :git_repo do
       files = run_cli('hook', 'status', '--agent', 'codex', '--json').json.dig('result', 'files')
       expect(files.first).to include('installed' => true, 'marking' => true)
     end
+
+    it 'says a Codex install protects sessions only once trusted' do
+      run_cli('hook', 'install', '--agent', 'codex')
+      expect(run_cli('hook', 'status', '--agent', 'codex').stdout)
+        .to start_with('gitflash hook: installed for Codex; it protects sessions only once')
+    end
+
+    it 'refuses the ask mode even for a command the fast path would skip' do
+      bin = File.expand_path('../../../bin/gitflash', __dir__)
+      lib = File.expand_path('../../../lib', __dir__)
+      input = JSON.generate(tool_name: 'Bash', tool_input: { command: 'echo ok' })
+      _stdout, _stderr, status = Open3.capture3(RbConfig.ruby, '-I', lib, bin, 'hook', 'codex',
+                                                '--mode', 'ask', stdin_data: input)
+      expect(status.exitstatus).not_to eq(0)
+    end
   end
 end

@@ -25,6 +25,15 @@ RSpec.describe Gitflash::Hook::Claude, :git_repo do
     expect(output[:hookSpecificOutput]).not_to have_key(:permissionDecision)
   end
 
+  it 'snapshots the repository a Codex workdir names, relative to the session cwd' do
+    Dir.mktmpdir do |dir|
+      data = JSON.generate(tool_name: 'Bash', cwd: dir,
+                           tool_input: { command: 'git reset --hard', workdir: Dir.pwd })
+      expect(context(described_class.new.call(data))).to include('gitflash undo')
+      expect(Gitflash::Snapshots.new.list.size).to eq(1)
+    end
+  end
+
   it 'names the current branch correctly when a tag has the same name' do
     git('tag', 'main')
 

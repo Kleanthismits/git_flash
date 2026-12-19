@@ -52,7 +52,7 @@ module Gitflash
       def record_branches(data)
         return unless bash?(data)
 
-        @marker.record(command_of(data), data['cwd'] || Dir.pwd, data['tool_use_id'])
+        @marker.record(command_of(data), dir_of(data), data['tool_use_id'])
       rescue StandardError => e
         warn "gitflash hook: could not record branches (#{e.message})"
       end
@@ -61,7 +61,7 @@ module Gitflash
       def after_command(data)
         return nil unless data['tool_name'] == 'Bash'
 
-        marked = @marker.call(command_of(data), data['cwd'] || Dir.pwd, data['tool_use_id'])
+        marked = @marker.call(command_of(data), dir_of(data), data['tool_use_id'])
         return nil if marked.empty?
 
         context = "gitflash marked #{marked.join(', ')} as agent work, so " \
@@ -78,10 +78,18 @@ module Gitflash
         data.dig('tool_input', 'command').to_s
       end
 
+      # Where the command runs: Codex's shell tool can name its own `workdir` (relative to the
+      # session's cwd); Claude Code's Bash tool has none, so the session's cwd is used
+      def dir_of(data)
+        cwd = data['cwd'] || Dir.pwd
+        workdir = data.dig('tool_input', 'workdir')
+        workdir.is_a?(String) && !workdir.empty? ? File.expand_path(workdir, cwd) : cwd
+      end
+
       def targets(data)
         return [] unless bash?(data)
 
-        CommandParser.new(data['cwd'] || Dir.pwd).targets(command_of(data))
+        CommandParser.new(dir_of(data)).targets(command_of(data))
       end
 
       # One snapshot per directory, covering every command run there

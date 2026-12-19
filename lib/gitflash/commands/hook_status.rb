@@ -84,6 +84,11 @@ module Gitflash
       end
 
       def active_headline(result)
+        # Codex skips a hook until the user trusts it, which gitflash cannot see
+        if agent == 'codex'
+          return 'gitflash hook: installed for Codex; it protects sessions only once you trust ' \
+                 'it with /hooks in Codex'
+        end
         return 'gitflash hook: active, marks agent branches' if result[:marking]
 
         "gitflash hook: active (branch marking off: run `#{install_command}` again)"
