@@ -243,3 +243,15 @@ Fixes to shell completion, found by testing it in real shells:
 
 - bash: load completion with `eval "$(gitflash completion bash)"`. The `source <(gitflash completion bash)` line in the README and in `gitflash help completion` loaded nothing in bash 3.2, the bash that ships with macOS, and gave no error. Replace that line in `~/.bashrc`
 - zsh: `--switch=value` in one word now completes the value (`hook install --scope=<Tab>`, `wt add --from=<Tab>`); it offered nothing before
+
+## [0.9.0] - 2026-12-19
+
+The distribution release: shell completion for bash, zsh and fish, a cap on the number of snapshots, fixes found in an audit, and releases published from GitHub Actions through RubyGems trusted publishing, with every change from 0.9.0.beta1, beta2 and beta3 above. gitflash itself has not changed since 0.9.0.beta3. Needs git 2.36 or newer.
+
+Upgrading from 0.8.0:
+
+- **Changed default:** gitflash now keeps the newest 100 snapshots in a repository and deletes older ones without asking after each new snapshot. Set `snapshot_limit` in `.gitflash.yml` (at least 10) to keep more
+- `undo` leaves a branch alone when another worktree has it checked out and lists it in the new optional `skipped` plan field. Consumers of the JSON contract can read `skipped`; nothing else in the contract changed
+- A global option before the command (`gitflash --json delete x`) now runs the command instead of printing its help with exit 0. Check scripts that relied on the old exit 0
+- To load bash completion, use `eval "$(gitflash completion bash)"`, not `source <(gitflash completion bash)`
+- Tested with `mcp` 1.13.1; the requirement stays `~> 1.8`

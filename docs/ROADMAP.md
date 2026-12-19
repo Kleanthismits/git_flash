@@ -133,9 +133,9 @@ All of them use the same JSON contract.
    - Every destructive call snapshots first, so `undo` is always available. Sampling and roots are not used (deprecated in the 2026-07-28 specification).
 3. **Claude Code plugin** — implemented. `.claude-plugin/plugin.json` declares the skill (`skills/`), the MCP server (`gitflash mcp`) and the hook from phase 2 (PreToolUse and PostToolUse, snapshot mode) inline, so the repository root needs no `.mcp.json` or `hooks/`; `.claude-plugin/marketplace.json` lists it. Installed with `/plugin marketplace add Kleanthismits/git_flash` and `/plugin install gitflash@gitflash`.
 
-### Phase 5 — Distribution and codebase (0.9.0) — implemented, in beta
+### Phase 5 — Distribution and codebase (0.9.0) — released
 
-0.9.0.beta1, 0.9.0.beta2 and 0.9.0.beta3 are released. beta2 has no change to gitflash itself, only to dependencies and CI. beta3 adds fixes, the snapshot size budget and the shell completion fixes.
+0.9.0 is released, after 0.9.0.beta1, beta2 and beta3. beta2 has no change to gitflash itself, only to dependencies and CI. beta3 adds fixes, the snapshot size budget and the shell completion fixes.
 
 - **Trusted publishing** — implemented. `.github/workflows/release.yml` runs on a `v*` tag push: it checks the tag against `Gitflash::VERSION`, runs RSpec and publishes with `rubygems/release-gem` (`id-token: write`, `release` environment). rubygems.org must list the repository, `release.yml` and the `release` environment as a trusted publisher.
 - **Dependabot** for Bundler and GitHub Actions — done before this phase (`.github/dependabot.yml`).
@@ -147,14 +147,13 @@ All of them use the same JSON contract.
 
 **What 1.0 means.** 1.0 is a promise to agents: the JSON contract does not change in a way that breaks them. Before 1.0:
 
-- Release 0.9.0 final.
 - Write the contract stability rule. Schema version 1 is frozen at 1.0: new commands, new optional fields, new `status` values and new `error.code` values are allowed; removing or renaming a field, changing a field's type, or changing an exit code requires `schema: 2`. Document the rule next to `schema/v1.json` and in the Skill.
 - Ship the items below.
 
 **Planned:**
 
 - **Hooks for other agents** — not started. The hook from phase 2 works only for Claude Code (`gitflash hook claude`). Other agent CLIs, such as Codex CLI, Gemini CLI and Cursor, have their own pre-command hooks. Supporting them is standard 2 applied to the whole niche: "plain git, any agent". Each agent gets its own `gitflash hook <agent>` adapter that maps the agent's hook input and output to the existing rules; the rules and the snapshots stay shared. Start with the agent whose hook format is closest to Claude Code's, after checking each agent's current hook documentation.
-- **Snapshot size budget** — released in 0.9.0.beta3. `snapshot_limit` in `.gitflash.yml` (default 100, at least 10) caps the number of snapshots across the repository; after each new snapshot gitflash deletes the oldest past the limit, never the new one or the one `undo` restores. A count, not age (`gc --older-than` covers age) or bytes (snapshots share objects, so a snapshot has no size of its own). Still open: `Snapshots#create` parses every snapshot to compare with the newest; the budget bounds that list, and a cheaper check is a separate change.
+- **Snapshot size budget** — released in 0.9.0 (first in 0.9.0.beta3). `snapshot_limit` in `.gitflash.yml` (default 100, at least 10) caps the number of snapshots across the repository; after each new snapshot gitflash deletes the oldest past the limit, never the new one or the one `undo` restores. A count, not age (`gc --older-than` covers age) or bytes (snapshots share objects, so a snapshot has no size of its own). Still open: `Snapshots#create` parses every snapshot to compare with the newest; the budget bounds that list, and a cheaper check is a separate change.
 - **Homebrew formula** — not started. A gem is installed for one Ruby: in a repository whose `.ruby-version` names another Ruby, rbenv and similar managers find no `gitflash`. An agent runs gitflash in whatever repository it works in, and the Claude Code plugin starts `gitflash mcp` and the hook the same way, so a missing command makes them fail. A formula installs gitflash with Homebrew's own Ruby and its gems in one place, so one `gitflash` stays on `PATH` whatever Ruby a project uses. Install with `brew install` from a tap first (`Kleanthismits/homebrew-tap`); homebrew-core asks for a project with more users. The release workflow can update the formula's URL and sha256 on each `v*` tag. RubyGems stays the main channel and covers platforms Homebrew does not.
 
 **Open decisions** (decide before 1.0, then move each to Planned, Deferred or Out of scope):
