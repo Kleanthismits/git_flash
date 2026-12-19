@@ -76,4 +76,4 @@ Needs `"schema": 2`:
 - making an optional field required
 - changing an exit code
 
-The `schema` field of every envelope says which version a run prints. The CLI specs validate every JSON output they read against `schema/v1.json`, so a removed field, a retyped field or a new required field fails the tests. The schema cannot check every part of the rule (for example, which exit code goes with which `error.code`, or a field whose meaning changes but whose type does not): those are kept by review against this section.
+The `schema` field of every envelope says which version a run prints. The CLI specs validate every JSON output they read against `schema/v1.json`, so a removed required field, a retyped field or a new required field fails the tests. A removed optional field fails only where a spec asserts it. The schema cannot check every part of the rule (for example, which exit code goes with which `error.code`, or a field whose meaning changes but whose type does not): those are kept by review against this section.
