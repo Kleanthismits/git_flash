@@ -26,7 +26,7 @@ Verified at 6fad98e plus phase 5 on 2026-11-22.
 | a settings key or file | [[config]], [[exit-codes]] |
 | which agent commands get snapshotted | [[hook-rules]], [[hook-claude]] |
 | which commands mark a branch, or what the PostToolUse hook does | [[hook-marking]], [[hook-claude]], [[hook-install]], [[ownership]] |
-| hook output or modes | [[hook-claude]], [[hook-install]] (command string and `PATTERN`), [[plugin]] (same entries) |
+| hook output or modes | [[hook-claude]] (also `Hook::Codex`: Codex reads the same output), [[hook-install]] (`Settings#command`), [[plugin]] (same entries) |
 | where the hook is installed | [[hook-install]], [[repo]] (`toplevel`, `main_root`) |
 | worktree fields or `wt` commands | [[worktrees]], [[worktree-commands]], [[json-schema]] |
 | what `wt remove` saves or how undo brings a worktree back | [[worktree-commands]], [[worktree-revival]], [[restore]], [[undo]], [[state-capture]] |
@@ -44,6 +44,7 @@ Nothing in `lib/` names these. They break silently.
 |---|---|---|
 | `gitflash.gemspec` file list | `lib/**/*`, `bin/gitflash`, `command_descriptions.yml`, `schema/v1.json`, `skills/gitflash/SKILL.md` | any is moved or renamed; gem ships without it |
 | `gitflash.gemspec:23` | executable `gitflash` | binary renamed |
+| `Formula/gitflash.rb` | `v#{Gitflash::VERSION}` tag, `gitflash.gemspec` | the version is bumped without it (`spec/formula_spec.rb` fails), or the gemspec is renamed |
 | `.claude-plugin/plugin.json` | `gitflash hook claude`, `gitflash mcp`, `skills/`, `Gitflash::VERSION` | any is renamed or moved, or the version is bumped without it (`spec/plugin_spec.rb` fails); see [[plugin]] |
 | `Mcp::Runner::BIN`, `LIB` (`lib/gitflash/mcp/runner.rb`) | `bin/gitflash`, `lib/` | either moved; every tool returns a `failed` envelope |
 | `Configuration::Descriptions::FILE` (`lib/gitflash/configuration.rb`) | `command_descriptions.yml` one level above `lib/` | file moved |

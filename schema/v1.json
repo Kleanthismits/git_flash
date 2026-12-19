@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Kleanthismits/git_flash/blob/main/schema/v1.json",
   "title": "gitflash --json output, schema version 1",
-  "description": "Every gitflash command run with --json prints exactly one object in this envelope. `ok` is true for the statuses done, planned, noop and cancelled. Fields may be added in later releases of version 1; existing fields keep their meaning.",
+  "description": "Every gitflash command run with --json prints exactly one object in this envelope. `ok` is true for the statuses done, planned, noop and cancelled. Version 1 is stable from gitflash 1.0: later releases may add commands, optional fields, `status` values and `error.code` values, and clients must ignore what they do not know. Removing or renaming a field, changing a field's type or meaning, or changing an exit code needs schema version 2.",
   "type": "object",
   "required": [
     "schema",
@@ -1152,6 +1152,13 @@
         "applies_to"
       ],
       "properties": {
+        "agent": {
+          "enum": [
+            "claude",
+            "codex"
+          ],
+          "description": "The agent whose hooks file this is: Claude Code or Codex CLI. Added in 1.0; absent means claude."
+        },
         "scope": {
           "enum": [
             "local",
@@ -1167,7 +1174,7 @@
         },
         "applies_to": {
           "type": "string",
-          "description": "Which Claude Code sessions read this file. Running sessions reload it."
+          "description": "Which Claude Code or Codex sessions read this file. Running Claude Code sessions reload it; Codex runs the hook once it is trusted."
         },
         "marking_command": {
           "type": "string",
@@ -1199,6 +1206,13 @@
         "files"
       ],
       "properties": {
+        "agent": {
+          "enum": [
+            "claude",
+            "codex"
+          ],
+          "description": "The agent whose hooks file this is: Claude Code or Codex CLI. Added in 1.0; absent means claude."
+        },
         "active": {
           "type": "boolean",
           "description": "The hook is in at least one settings file that applies here and the gitflash executable is on PATH."

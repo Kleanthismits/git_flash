@@ -255,3 +255,13 @@ Upgrading from 0.8.0:
 - A global option before the command (`gitflash --json delete x`) now runs the command instead of printing its help with exit 0. Check scripts that relied on the old exit 0
 - To load bash completion, use `eval "$(gitflash completion bash)"`, not `source <(gitflash completion bash)`
 - Tested with `mcp` 1.13.1; the requirement stays `~> 1.8`
+
+## [1.0.0.beta1] - 2026-12-19
+
+First beta of 1.0. 1.0 is a promise to agents: the JSON contract does not change in a way that breaks them. Install with `gem install gitflash --pre`.
+
+- **Contract stability rule.** Schema version 1 is stable from 1.0: later 1.x releases may add commands, optional fields, `status` values and `error.code` values; removing or renaming a field, changing a field's type or meaning, or changing an exit code needs `"schema": 2`. Written in `docs/json-contract.md`, `schema/v1.json` and the Agent Skill
+- Add `gitflash hook codex`, the agent hook for Codex CLI. Codex sends the same hook input as Claude Code, so it saves the same snapshots before destructive git commands and marks the branches the agent creates. Modes `snapshot` and `deny`; Codex has no ask decision, so there is no `ask` mode
+- `gitflash hook install --agent codex` writes `.codex/hooks.json` at the repository top level (`--scope project`, the default for Codex) or `$CODEX_HOME/hooks.json` (`--scope user`). Codex runs a new or changed hook only after you trust it with `/hooks`. `gitflash hook status --agent codex` checks those files
+- `hook install` and `hook status` results have a new optional `agent` field (`claude` or `codex`)
+- Homebrew formula in this repository: `brew tap kleanthismits/gitflash https://github.com/Kleanthismits/git_flash`, then `brew install gitflash`. It installs gitflash with Homebrew's Ruby and keeps its gems apart, so one `gitflash` stays on `PATH` whatever Ruby a project uses

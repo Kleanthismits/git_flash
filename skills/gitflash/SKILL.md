@@ -46,6 +46,8 @@ Every `--json` run prints one object (the full JSON Schema: `gitflash schema`):
 
 Exit codes: `0` success, `1` an error (for example a git command failed), `2` invalid usage or a confirmation is needed.
 
+Schema version 1 is stable from gitflash 1.0: later 1.x releases only add commands, optional fields, `status` values and `error.code` values. Ignore fields you do not know; read an unknown `status` by `ok` and an unknown `error.code` by the exit code. A breaking change would print `"schema": 2`.
+
 ## Confirmation
 
 - `status: confirmation_required` with exit code 2 means the command stopped before changing anything. The `plan` shows what it would do. Run it again with `--yes` when the plan is what you want.
