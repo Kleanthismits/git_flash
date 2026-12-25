@@ -62,6 +62,10 @@ module Gitflash
       ref?('CHERRY_PICK_HEAD') || File.exist?(todo_path)
     end
 
+    # True when the user has to commit before git can continue: with --no-commit git sets no
+    # CHERRY_PICK_HEAD, does not commit the resolution itself and refuses while it is staged
+    def needs_commit? = !ref?('CHERRY_PICK_HEAD')
+
     # Git lists the commit that stopped first in the todo file. With --no-commit that is the only
     # place that names it, because git sets no CHERRY_PICK_HEAD.
     def progress

@@ -184,6 +184,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
       run = pick('--continue')
       expect(run.status).to eq(1)
       expect(run.json['error']).to include('code' => 'conflict')
+      expect(run.json['error']['message']).to include('stage the files, then run')
       expect(run.json['result']).to include('applied' => [], 'current' => conflicting)
     end
 
@@ -232,6 +233,25 @@ RSpec.describe Gitflash::Cli, :git_repo do
 
       context 'with --no-commit, where git sets no CHERRY_PICK_HEAD' do
         let(:flags) { ['--no-commit'] }
+
+        def resolve_and_commit
+          File.write('a.txt', "resolved #{subjects.size}\n")
+          git('add', 'a.txt')
+          git('commit', '-q', '-m', 'Resolve')
+        end
+
+        it 'asks for a commit before --continue, and that finishes the pick' do
+          first, clean, second = picked
+          expect(pick('--continue').json['error']['message'])
+            .to include('stage the files and commit, then run `gitflash pick --continue`',
+                        'also drops the changes staged so far')
+
+          resolve_and_commit
+          expect(pick('--continue').json['result'])
+            .to include('applied' => [first, clean], 'current' => second, 'remaining' => [])
+          resolve_and_commit
+          expect(pick('--continue').json).to include('status' => 'done')
+        end
 
         it '--skip still leaves the skipped commit out' do
           _first, clean, second = picked
