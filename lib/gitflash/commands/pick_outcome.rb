@@ -43,7 +43,8 @@ module Gitflash
 
       def next_steps
         if cherry_pick.needs_commit?
-          return 'Resolve them, stage the files and commit, then run `gitflash pick --continue`; ' \
+          return 'Resolve them and stage the files. If anything is staged then, commit it ' \
+                 '(all of it goes into that commit). Then run `gitflash pick --continue`; ' \
                  'or `gitflash pick --skip`, which also drops the changes staged so far, ' \
                  'or `gitflash pick --abort`.'
         end

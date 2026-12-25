@@ -243,7 +243,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
         it 'asks for a commit before --continue, and that finishes the pick' do
           first, clean, second = picked
           expect(pick('--continue').json['error']['message'])
-            .to include('stage the files and commit, then run `gitflash pick --continue`',
+            .to include('If anything is staged then, commit it',
                         'also drops the changes staged so far')
 
           resolve_and_commit
@@ -251,6 +251,13 @@ RSpec.describe Gitflash::Cli, :git_repo do
             .to include('applied' => [first, clean], 'current' => second, 'remaining' => [])
           resolve_and_commit
           expect(pick('--continue').json).to include('status' => 'done')
+        end
+
+        it '--continue needs no commit when the resolution leaves nothing staged' do
+          picked
+          git('checkout', '-q', '--ours', 'a.txt')
+          git('add', 'a.txt')
+          expect(pick('--continue').json['result']['current']).to eq(picked.last)
         end
 
         it '--skip still leaves the skipped commit out' do
