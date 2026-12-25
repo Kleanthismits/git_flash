@@ -46,6 +46,7 @@ gitflash hook install --agent codex
 
 - Codex runs a new or changed hook only after you trust it: open `/hooks` in Codex (or Settings > Hooks in the desktop app) and trust the gitflash entries. Until then Codex skips the hook and commands run unprotected.
 - Modes are `snapshot` (default) and `deny`. Codex has no ask decision: it would mark the hook as failed and run the command, so there is no `ask` mode.
+- Codex's default sandbox does not let commands write to `.git`. The hook runs outside the sandbox, so its snapshots are saved, but `gitflash undo`, `gitflash snapshot` and other gitflash commands that change the repository fail with `Operation not permitted` when Codex runs them inside it. Approve the command when Codex asks to run it outside the sandbox, or run it yourself in a terminal.
 - `gitflash hook status --agent codex` lists the Codex files and whether each holds the hook.
 
 ## Claude Code plugin
