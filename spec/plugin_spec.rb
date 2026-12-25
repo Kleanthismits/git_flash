@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'open3'
+require 'tmpdir'
 
 # The Claude Code plugin (.claude-plugin/) runs gitflash commands by name, so it must keep
 # matching what the gem ships
@@ -30,6 +32,34 @@ RSpec.describe 'Claude Code plugin' do # rubocop:disable RSpec/DescribeClass
       hook = { 'type' => 'command', 'command' => Gitflash::Hook::Settings.new(nil).command,
                'timeout' => 30 }
       expect(groups).to eq([{ 'matcher' => 'Bash', 'hooks' => [hook] }])
+    end
+  end
+
+  describe 'the check at session start' do
+    # What the hook prints when PATH holds only `dir`
+    def session_start(dir)
+      command = plugin.dig('hooks', 'SessionStart', 0, 'hooks', 0, 'command')
+      stdout, _stderr, status = Open3.capture3({ 'PATH' => dir }, '/bin/sh', '-c', command)
+      expect(status).to be_success
+      stdout
+    end
+
+    it 'warns the user and Claude when gitflash is not on PATH' do
+      Dir.mktmpdir do |dir|
+        output = JSON.parse(session_start(dir))
+        expect(output['systemMessage']).to include('gem install gitflash')
+        expect(output['hookSpecificOutput'])
+          .to include('hookEventName' => 'SessionStart',
+                      'additionalContext' => /no snapshot is saved.*gem install gitflash/)
+      end
+    end
+
+    it 'prints nothing when gitflash is on PATH' do
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, 'gitflash'), '')
+        File.chmod(0o755, File.join(dir, 'gitflash'))
+        expect(session_start(dir)).to eq('')
+      end
     end
   end
 
