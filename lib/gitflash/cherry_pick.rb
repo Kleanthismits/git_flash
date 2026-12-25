@@ -62,8 +62,12 @@ module Gitflash
       ref?('CHERRY_PICK_HEAD') || File.exist?(todo_path)
     end
 
+    # Git lists the commit that stopped first in the todo file. With --no-commit that is the only
+    # place that names it, because git sets no CHERRY_PICK_HEAD.
     def progress
-      Progress.new(conflicted: conflicted_files, remaining: remaining, current: current)
+      waiting = todo_shas
+      current = full_sha('CHERRY_PICK_HEAD') || waiting.first
+      Progress.new(conflicted: conflicted_files, remaining: waiting - [current], current: current)
     end
 
     private
@@ -82,16 +86,12 @@ module Gitflash
       success ? stdout.split("\0") : []
     end
 
-    # Commits still to apply after the one that stopped, as full shas
-    def remaining
+    # The commit that stopped and the ones after it, as full shas
+    def todo_shas
       return [] unless File.exist?(todo_path)
 
       shas = File.readlines(todo_path, chomp: true).filter_map { |line| line[/\Apick (\h+)/, 1] }
-      shas.filter_map { |sha| full_sha(sha) }.reject { |sha| sha == current }
-    end
-
-    def current
-      full_sha('CHERRY_PICK_HEAD')
+      shas.filter_map { |sha| full_sha(sha) }
     end
 
     def full_sha(ref)

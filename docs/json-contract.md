@@ -41,7 +41,7 @@ With `--json`, every command that reads or changes a repository, a hook or a ski
 - `undo` names the snapshot saved before the change and the command that restores it (`gitflash undo ID`). When nothing had changed since an earlier snapshot, that one is handed back instead of saving the same state again, with `"reused": true`: its id is older than the change, and undo with it is still correct.
 - Commit SHAs are always full. Only `short_sha` in `pick --list` is shortened, for display.
 - `error.code` is a stable identifier such as `unknown_branch`, `protected_branch` or `confirmation_required`.
-- `error.confirm_token` confirms exactly the plan it came with. The CLI sends it only for a change `gitflash undo` cannot revert (`--confirm TOKEN`); the MCP server sends it for every destructive tool (`confirm_token`).
+- `error.confirm_token` confirms exactly the plan it came with. The CLI sends it only for a change `gitflash undo` cannot revert (`--confirm TOKEN`); the MCP server sends it for a destructive tool whose plan still needs confirmation (`confirm_token`), not when the user already answered the approval form.
 
 ```bash
 gitflash branches --merged --json

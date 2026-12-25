@@ -299,6 +299,13 @@ RSpec.describe Gitflash::Cli, :git_repo do
                                      stdout: with_undo("Deleted branch feature (was #{sha})\n"))
     end
 
+    it 'lets git choose how much of the SHA the text shows, so it is never ambiguous' do
+      git('config', 'core.abbrev', '12')
+      sha = full_sha('feature')[0, 12]
+      expect(run_cli('delete', 'feature', '--force', '--yes').stdout)
+        .to include("Deleted branch feature (was #{sha})")
+    end
+
     it 'shows the plan with --dry-run' do
       expect(run_cli('delete', 'feature', '--dry-run').stdout).to eq("Would delete:\n* feature\n")
       expect(branch_names).to include('feature')

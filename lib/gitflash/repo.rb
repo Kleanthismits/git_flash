@@ -74,6 +74,9 @@ module Gitflash
       success ? stdout.strip : nil
     end
 
+    # Git's abbreviation: as long as it must be to name one object only
+    def short_sha(sha) = @bash.exec('git', 'rev-parse', '--short', sha).strip
+
     # Uses `git switch`, which never discards changes or treats the name as a file path.
     # A name that starts with a dash is refused: a ref named like an option must not become one.
     def checkout(branch)

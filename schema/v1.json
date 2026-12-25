@@ -604,7 +604,7 @@
         },
         "confirm_token": {
           "type": "string",
-          "description": "Confirms exactly this plan. CLI: only for a change gitflash undo cannot revert; re-run with --confirm TOKEN, since --yes is not enough. MCP server: for every destructive tool; call it again with the same arguments and this value as confirm_token before it expires."
+          "description": "Confirms exactly this plan. CLI: only for a change gitflash undo cannot revert; re-run with --confirm TOKEN, since --yes is not enough. MCP server: for a destructive tool whose plan still needs confirmation; call it again with the same arguments and this value as confirm_token before it expires."
         }
       }
     },
@@ -1266,7 +1266,7 @@
         },
         "marking": {
           "type": "boolean",
-          "description": "A settings file that applies here also has the PostToolUse hook that marks agent branches."
+          "description": "The hook is active and a settings file that applies here also has the PostToolUse hook that marks agent branches."
         }
       }
     },
