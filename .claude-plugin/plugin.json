@@ -20,7 +20,7 @@
   "hooks": {
     "SessionStart": [
       {
-        "hooks": [{ "type": "command", "command": "command -v gitflash >/dev/null 2>&1 || echo '{\"systemMessage\": \"gitflash plugin: the gitflash command is not on PATH, so no snapshot is saved before destructive git commands. Install it with: gem install gitflash\", \"hookSpecificOutput\": {\"hookEventName\": \"SessionStart\", \"additionalContext\": \"The gitflash plugin does not protect this session: its hooks and MCP server cannot find the gitflash command, so no snapshot is saved before destructive git commands. Tell the user to run `gem install gitflash` and start a new session. Do not trust `command -v gitflash` in the Bash tool: it can find the copy inside the plugin, which the hooks do not use.\"}}'", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "gitflash --version >/dev/null 2>&1 || echo '{\"systemMessage\": \"gitflash plugin: the gitflash command does not run here, so no snapshot is saved before destructive git commands. Install it for the Ruby this project uses: gem install gitflash\", \"hookSpecificOutput\": {\"hookEventName\": \"SessionStart\", \"additionalContext\": \"The gitflash plugin does not protect this session yet: its hooks and MCP server cannot run the gitflash command, so no snapshot is saved before destructive git commands. Tell the user to run `gem install gitflash` with the Ruby this project uses. The hooks work as soon as gitflash runs; the MCP server has to be reconnected with /mcp. Do not trust `command -v gitflash` in the Bash tool: it can find the copy inside the plugin, which the hooks do not use, or a version manager shim that does not run.\"}}'", "timeout": 30 }]
       }
     ],
     "PreToolUse": [

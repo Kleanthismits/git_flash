@@ -44,6 +44,11 @@ RSpec.describe 'Claude Code plugin' do # rubocop:disable RSpec/DescribeClass
       stdout
     end
 
+    def stub_gitflash(dir, script)
+      File.write(File.join(dir, 'gitflash'), "#!/bin/sh\n#{script}\n")
+      File.chmod(0o755, File.join(dir, 'gitflash'))
+    end
+
     it 'warns the user and Claude when gitflash is not on PATH' do
       Dir.mktmpdir do |dir|
         output = JSON.parse(session_start(dir))
@@ -54,10 +59,17 @@ RSpec.describe 'Claude Code plugin' do # rubocop:disable RSpec/DescribeClass
       end
     end
 
-    it 'prints nothing when gitflash is on PATH' do
+    # An rbenv shim exists as soon as any Ruby has the gem, and exits 127 under the others
+    it 'warns when gitflash is on PATH but does not run' do
       Dir.mktmpdir do |dir|
-        File.write(File.join(dir, 'gitflash'), '')
-        File.chmod(0o755, File.join(dir, 'gitflash'))
+        stub_gitflash(dir, 'echo "rbenv: gitflash: command not found" >&2; exit 127')
+        expect(JSON.parse(session_start(dir))['systemMessage']).to include('gem install gitflash')
+      end
+    end
+
+    it 'prints nothing when gitflash runs' do
+      Dir.mktmpdir do |dir|
+        stub_gitflash(dir, 'echo 1.0.0')
         expect(session_start(dir)).to eq('')
       end
     end

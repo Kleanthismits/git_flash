@@ -58,7 +58,7 @@ The plugin brings the hook, the MCP server and the skill to Claude Code in one i
 /plugin install gitflash@gitflash
 ```
 
-Without the gem the plugin protects nothing: its hooks and MCP server cannot start. It then warns you, and tells Claude, at the start of each session. Install the gem and start a new session.
+If `gitflash` does not run, the plugin protects nothing: its hooks and MCP server cannot start. This also happens when the gem is installed only for another Ruby than the one the project's `.ruby-version` names. The plugin then warns you, and tells Claude, at the start of each session. Install the gem for that Ruby, or use Homebrew. The hooks work from then on; reconnect the MCP server with `/mcp`. For 15 minutes after a failed start, Claude Code may skip the server in new `claude -p` runs.
 
 On Claude Code 2.1.275 or later one line does both: `/plugin install gitflash --marketplace Kleanthismits/git_flash`.
 
@@ -102,7 +102,7 @@ When the client supports MCP elicitation, a destructive tool first shows you its
 
 If the client cannot ask, gives no answer within 2 minutes, or the server runs with `gitflash mcp --no-elicitation` (for clients that never answer), the token flow below is used, and the server writes the reason to stderr, which Claude Code keeps in its MCP logs.
 
-`claude -p` has nobody to ask, but it answers the form itself with a cancel, so every destructive tool returns `cancelled` and changes nothing. In scripts, register the server as `gitflash mcp --no-elicitation` to get the token flow. The plugin starts the server without that option.
+`claude -p` has nobody to ask, but it answers the form itself with a cancel, so a destructive tool called without a token returns `cancelled` and changes nothing. In scripts, call `plan_change` first and pass its token (this also works with the plugin), or register the server as `gitflash mcp --no-elicitation`.
 
 ### Approval with a token
 

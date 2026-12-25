@@ -1266,7 +1266,7 @@
         },
         "marking": {
           "type": "boolean",
-          "description": "A settings file that applies here also has the PostToolUse hook that marks agent branches."
+          "description": "The hook is active and a settings file that applies here also has the PostToolUse hook that marks agent branches."
         }
       }
     },
