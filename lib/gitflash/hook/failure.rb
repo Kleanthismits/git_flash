@@ -16,7 +16,7 @@ module Gitflash
         return nil if mode == 'snapshot' || post_event?(input)
 
         { hookSpecificOutput: { hookEventName: Claude::EVENT, permissionDecision: mode,
-                                permissionDecisionReason: Messages.failure(error) } }
+                                permissionDecisionReason: Messages.failure(error, mode) } }
       end
 
       def post_event?(input)

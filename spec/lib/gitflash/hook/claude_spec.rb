@@ -100,6 +100,14 @@ RSpec.describe Gitflash::Hook::Claude, :git_repo do
     expect(Gitflash::Snapshots.new.list).to eq([])
   end
 
+  it 'stays blocked after a snapshot in deny mode, and says so' do
+    Gitflash::Snapshots.new.create(reason: 'manual')
+    output = described_class.new(mode: 'deny').call(input('git reset --hard'))
+    expect(output[:hookSpecificOutput])
+      .to include(permissionDecision: 'deny',
+                  permissionDecisionReason: /stays blocked, even after `gitflash snapshot`/)
+  end
+
   it 'does nothing for safe commands and other tools' do
     expect(described_class.new.call(input('git status'))).to be_nil
     expect(described_class.new.call(input('git reset --hard', tool: 'Edit'))).to be_nil
