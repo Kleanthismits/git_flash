@@ -189,6 +189,14 @@ RSpec.describe Gitflash::Repo, :git_repo do
     end
   end
 
+  describe '#short_sha' do
+    it 'gives the full sha when git cannot shorten it' do
+      sha = head_sha
+      git('config', 'core.abbrev', 'bogus')
+      expect(repo.short_sha(sha)).to eq(sha)
+    end
+  end
+
   describe 'changes' do
     it 'checks out a branch even when a file has the same name' do
       git('branch', 'a')

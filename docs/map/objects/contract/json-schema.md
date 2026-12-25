@@ -14,15 +14,16 @@ Published contract of every `--json` output. Product: "the contract". File: `sch
 
 ## Why this shape
 
-One envelope for all commands, so agents parse one shape. Roadmap standard 4: contract independent of Ruby. Fields may be added in v1; existing fields keep meaning (`schema/v1.json:5`).
+One envelope for all commands, so agents parse one shape. Roadmap standard 4: contract independent of Ruby. Fields and enum values may be added in v1; existing ones keep their meaning (`schema/v1.json:5`).
 
 ## Shape
 
 - Envelope required: `schema`, `command`, `ok`, `status`, `dry_run` (`schema/v1.json:7-13`). Optional: `plan`, `result`, `error`, `undo`.
-- `command` enum (`schema/v1.json:18`): branches, checkout, delete, reset, undo, snapshots, snapshot, gc, `hook install`, `hook status`, `skill install`, `worktree list`, `worktree add`, `worktree remove`, `worktree lock`, `worktree unlock`, `worktree move`, `worktree prune`, `worktree clean`, `clean`, `pick` and `mark`. `hook claude`, `skill show`, `schema`, `version` are not in it: they print outside the envelope.
+- `command` enum (`schema/v1.json:18`): branches, checkout, delete, reset, undo, snapshots, snapshot, gc, `hook install`, `hook status`, `skill install`, `worktree list`, `worktree add`, `worktree remove`, `worktree lock`, `worktree unlock`, `worktree move`, `worktree prune`, `worktree clean`, `clean`, `pick` and `mark`. `hook claude`, `hook codex`, `skill show`, `schema`, `version`, `help`, `completion`, `mcp` are not in it: they print outside the envelope.
 - `status` enum (`schema/v1.json:35-44`): done, planned, noop, cancelled, failed, confirmation_required, error.
 - `ok` true only for done/planned/noop/cancelled, else `error` required (`schema/v1.json:82-110`).
-- `confirmation_required` requires `plan` (`schema/v1.json`). `error.confirm_token` (optional string) is set only for a change `gitflash undo` cannot revert: re-run with `--confirm TOKEN`.
+- `confirmation_required` requires `plan` (`schema/v1.json:137`). `error.confirm_token` (optional string) is set by the CLI only for a change `gitflash undo` cannot revert (`--confirm TOKEN`), and by [[mcp]] for a destructive tool whose plan still needs confirmation (`schema/v1.json:607`, `lib/gitflash/mcp/server.rb:93-114`).
+- `$defs/sha` accepts full SHAs only (40 or 64 hex digits, `schema/v1.json:562`).
 - `undo` object: `{ snapshot, command }`, the snapshot saved before a change, and `reused` (const true, optional) when an earlier snapshot of the same state is handed back (`schema/v1.json`).
 - Per-command `plan` / `result` under `$defs` (`schema/v1.json:308`): branch, checkout_*, delete_*, reset_*, snapshot, undo_*, snapshots_result, snapshot_result, gc_*, hook_install, hook_status, skill_install.
 - `error.code` enum has 17 codes (`schema/v1.json:315-342`).

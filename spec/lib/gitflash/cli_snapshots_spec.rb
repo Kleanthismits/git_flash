@@ -547,6 +547,8 @@ RSpec.describe Gitflash::Cli, :git_repo do
       run_cli('hook', 'install')
       stub_const('ENV', ENV.to_h.merge('PATH' => '/nonexistent'))
       expect(run_cli('hook', 'status').stdout).to include('the gitflash executable is not on PATH')
+      expect(run_cli('hook', 'status', '--json').json['result'])
+        .to include('active' => false, 'marking' => false, 'executable' => nil)
     end
 
     it 'checks only the user settings outside a repository' do

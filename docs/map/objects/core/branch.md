@@ -22,6 +22,7 @@ Immutable `Data` parsed once from `for-each-ref`, so commands filter and report 
 - `merged` nil when status unknown (`branch.rb`, `25`).
 - `stale?(days)`: neither `last_commit_at` nor `last_activity_at` within `days` (`branch.rb`); `to_h` formats time ISO 8601 (`branch.rb`).
 - `Branch.parse_tips` and `Branch::TIPS_FORMAT` read `{ name => sha }` from full refs; shared by [[state-capture]] and [[restore]] (`branch.rb`, last line of file).
+- `sha` is the full SHA (`%(objectname)`), so `core.abbrev` cannot shorten it (`lib/gitflash/repo.rb:9`, `lib/gitflash/branch.rb:20-25`).
 - Parse order bound to `Repo::BRANCH_FORMAT` (`branch.rb`).
 
 ## Connected to

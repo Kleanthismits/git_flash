@@ -6,7 +6,7 @@ module Gitflash
   class Repo
     SEPARATOR = "\x1f"
     BRANCH_FORMAT = %w[
-      refname objectname:short HEAD upstream:short upstream:track,nobracket
+      refname objectname HEAD upstream:short upstream:track,nobracket
       committerdate:iso-strict authorname subject
     ].map { |field| "%(#{field})" }.join('%1f')
     COMMIT_FORMAT = %w[%h %s %an %cI].join('%x1f')
@@ -72,6 +72,13 @@ module Gitflash
       stdout, _stderr, success = @bash.capture('git', 'rev-parse', '--verify', '--quiet',
                                                "#{ref}^{commit}")
       success ? stdout.strip : nil
+    end
+
+    # Git's abbreviation: as long as it must be to name one object only. The full sha when git
+    # fails, because it is shown after a change that must still be reported.
+    def short_sha(sha)
+      stdout, _stderr, success = @bash.capture('git', 'rev-parse', '--short', sha)
+      success ? stdout.strip : sha
     end
 
     # Uses `git switch`, which never discards changes or treats the name as a file path.

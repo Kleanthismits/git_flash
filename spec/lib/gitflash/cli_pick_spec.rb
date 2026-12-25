@@ -184,6 +184,8 @@ RSpec.describe Gitflash::Cli, :git_repo do
       run = pick('--continue')
       expect(run.status).to eq(1)
       expect(run.json['error']).to include('code' => 'conflict')
+      expect(run.json['error']['message']).to include('stage the files, then run')
+      expect(run.json['result']).to include('applied' => [], 'current' => conflicting)
     end
 
     it '--skip drops the conflicting commit and applies the rest, after confirmation' do
@@ -194,6 +196,77 @@ RSpec.describe Gitflash::Cli, :git_repo do
       run = pick('--skip', '--yes')
       expect(run.status).to eq(0)
       expect(subjects.first(2)).to eq(['Add later', 'Change a on main'])
+    end
+
+    describe 'a second conflict' do
+      # Two commits that conflict on a.txt with one that applies cleanly between them
+      let(:flags) { [] }
+      let(:picked) do
+        first, clean = conflicting_branch(extra: 'clean')
+        git('switch', '-q', 'conf')
+        commit_file('a.txt', "again\n", message: 'Change a again')
+        second = head_sha
+        git('switch', '-q', 'main')
+        pick('conf', first, clean, second, '--yes', *flags)
+        [first, clean, second]
+      end
+
+      it '--continue reports the resolved commit and the ones after it as applied' do
+        first, clean, second = picked
+        File.write('a.txt', "resolved\n")
+        git('add', 'a.txt')
+
+        run = pick('--continue')
+        expect(run.json['error']).to include('code' => 'conflict')
+        expect(run.json['result']).to include('applied' => [first, clean], 'current' => second,
+                                              'remaining' => [])
+      end
+
+      it '--skip reports only the commits after the skipped one as applied' do
+        _first, clean, second = picked
+
+        run = pick('--skip', '--yes')
+        expect(run.json['error']).to include('code' => 'conflict')
+        expect(run.json['result']).to include('applied' => [clean], 'current' => second,
+                                              'remaining' => [])
+      end
+
+      context 'with --no-commit, where git sets no CHERRY_PICK_HEAD' do
+        let(:flags) { ['--no-commit'] }
+
+        def resolve_and_commit
+          File.write('a.txt', "resolved #{subjects.size}\n")
+          git('add', 'a.txt')
+          git('commit', '-q', '-m', 'Resolve')
+        end
+
+        it 'asks for a commit before --continue, and that finishes the pick' do
+          first, clean, second = picked
+          expect(pick('--continue').json['error']['message'])
+            .to include('If anything is staged then, commit it',
+                        'also drops the changes staged so far')
+
+          resolve_and_commit
+          expect(pick('--continue').json['result'])
+            .to include('applied' => [first, clean], 'current' => second, 'remaining' => [])
+          resolve_and_commit
+          expect(pick('--continue').json).to include('status' => 'done')
+        end
+
+        it '--continue needs no commit when the resolution leaves nothing staged' do
+          picked
+          git('checkout', '-q', '--ours', 'a.txt')
+          git('add', 'a.txt')
+          expect(pick('--continue').json['result']['current']).to eq(picked.last)
+        end
+
+        it '--skip still leaves the skipped commit out' do
+          _first, clean, second = picked
+
+          expect(pick('--skip', '--yes').json['result'])
+            .to include('applied' => [clean], 'current' => second, 'remaining' => [])
+        end
+      end
     end
 
     it '--abort returns to the state before the pick, after confirmation' do

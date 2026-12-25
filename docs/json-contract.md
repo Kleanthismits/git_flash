@@ -22,7 +22,7 @@ In a script, CI or an AI coding agent, gitflash never waits for input:
 
 ## The envelope
 
-With `--json`, every command prints one object in the same envelope, defined in [schema/v1.json](../schema/v1.json) (also printed by `gitflash schema`):
+With `--json`, every command that reads or changes a repository, a hook or a skill prints one object in the same envelope, defined in [schema/v1.json](../schema/v1.json) (also printed by `gitflash schema`). `version`, `help`, `schema`, `completion`, `skill show`, `mcp` and the agent hooks (`hook claude`, `hook codex`) are not part of the envelope: they print their own output, with or without `--json`.
 
 ```json
 {
@@ -32,14 +32,16 @@ With `--json`, every command prints one object in the same envelope, defined in 
   "status": "done",
   "dry_run": false,
   "plan": { "branches": ["old-feature"], "force": false },
-  "result": { "deleted": [{ "branch": "old-feature", "sha": "3551cba" }], "failed": [] }
+  "result": { "deleted": [{ "branch": "old-feature", "sha": "3551cba0d1f4c2b7a9e85d6630f1b2c4d5e6f708" }], "failed": [] }
 }
 ```
 
 - `status`: `done`, `planned` (`--dry-run`), `noop`, `cancelled`, `failed`, `confirmation_required` or `error`. `ok` is true for the first four.
 - `result` includes what you need to revert: the SHA of each deleted branch (`git branch NAME SHA`), the previous branch after `checkout`, the previous commit after `reset`.
 - `undo` names the snapshot saved before the change and the command that restores it (`gitflash undo ID`). When nothing had changed since an earlier snapshot, that one is handed back instead of saving the same state again, with `"reused": true`: its id is older than the change, and undo with it is still correct.
+- Commit SHAs are always full. Only `short_sha` in `pick --list` is shortened, for display.
 - `error.code` is a stable identifier such as `unknown_branch`, `protected_branch` or `confirmation_required`.
+- `error.confirm_token` confirms exactly the plan it came with. The CLI sends it only for a change `gitflash undo` cannot revert (`--confirm TOKEN`); the MCP server sends it for a destructive tool whose plan still needs confirmation (`confirm_token`).
 
 ```bash
 gitflash branches --merged --json
@@ -54,8 +56,8 @@ gitflash delete old-feature another-branch --yes --json
 | Code | Meaning |
 | --- | --- |
 | `0` | Success |
-| `1` | A git command failed (for example a branch was not fully merged) |
-| `2` | Invalid usage or confirmation required |
+| `1` | The command could not do its work: git failed or refused (`git_failed`, `conflict`), the directory is not a git repository (`not_a_repository`), an agent's hook settings file cannot be read or written (`invalid_settings`), or an unexpected error (`failed`) |
+| `2` | Fix the call or confirm it: invalid arguments, an unknown or protected name, an invalid `.gitflash.yml` (`invalid_config`), or `confirmation_required` |
 
 ## Stability
 
@@ -65,14 +67,14 @@ Allowed in a 1.x release, without a new schema version:
 
 - new commands
 - new optional fields in `plan`, `result`, `error` or a list item
-- new `status` values and new `error.code` values
+- new values in any field with a fixed list of values: `status`, `error.code`, and others such as `agent`, `scope`, `mode`, `source` and `owner`
 
-Clients must ignore fields they do not know, and treat an unknown `status` by `ok` and an unknown `error.code` by `exit_code`.
+Clients must ignore fields they do not know, treat an unknown `status` by `ok` and an unknown `error.code` by `exit_code`, and accept an unknown value in any other field. To validate output, use the schema of the installed version (`gitflash schema`), since an older copy rejects newer values.
 
 Needs `"schema": 2`:
 
 - removing or renaming a field
-- changing a field's type or meaning
+- changing a field's type or meaning, or removing or renaming one of its values
 - making an optional field required
 - changing an exit code
 
