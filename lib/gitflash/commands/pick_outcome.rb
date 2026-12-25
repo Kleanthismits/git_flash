@@ -38,8 +38,18 @@ module Gitflash
 
       def conflict_text(progress, result)
         files = progress.conflicted.map { |file| "* #{file}" }.join("\n")
-        "Stopped on conflicts in:\n#{files}\n#{result.output}\n" \
-          'Resolve them and stage the files, then run `gitflash pick --continue`; ' \
+        "Stopped on conflicts in:\n#{files}\n#{result.output}\n#{next_steps}"
+      end
+
+      def next_steps
+        if cherry_pick.needs_commit?
+          return 'Resolve them and stage the files. If anything is staged then, commit it ' \
+                 '(all of it goes into that commit). Then run `gitflash pick --continue`; ' \
+                 'or `gitflash pick --skip`, which also drops the changes staged so far, ' \
+                 'or `gitflash pick --abort`.'
+        end
+
+        'Resolve them and stage the files, then run `gitflash pick --continue`; ' \
           'or `gitflash pick --skip` / `gitflash pick --abort`.'
       end
 

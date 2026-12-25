@@ -15,6 +15,10 @@ RSpec.describe Gitflash::Cli, :git_repo do
     git('checkout', '-q', 'main')
   end
 
+  def short_sha(ref)
+    git('rev-parse', '--short', ref).strip
+  end
+
   def full_sha(ref)
     git('rev-parse', ref).strip
   end
@@ -293,10 +297,17 @@ RSpec.describe Gitflash::Cli, :git_repo do
     end
 
     it 'deletes unmerged branches with --force' do
-      sha = full_sha('feature')[0, 7]
+      sha = short_sha('feature')
       run = run_cli('delete', 'feature', '--force', '--yes')
       expect(run).to have_attributes(status: 0,
                                      stdout: with_undo("Deleted branch feature (was #{sha})\n"))
+    end
+
+    it 'lets git choose how much of the SHA the text shows, so it is never ambiguous' do
+      git('config', 'core.abbrev', '12')
+      sha = full_sha('feature')[0, 12]
+      expect(run_cli('delete', 'feature', '--force', '--yes').stdout)
+        .to include("Deleted branch feature (was #{sha})")
     end
 
     it 'shows the plan with --dry-run' do
@@ -336,7 +347,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
       let(:tty) { true }
 
       it 'offers only unprotected branches and deletes the confirmed selection' do
-        sha = full_sha('merged-one')[0, 7]
+        sha = short_sha('merged-one')
         allow(prompt).to receive(:multi_select)
           .with('Select branches to delete', %w[feature merged-one]).and_return(%w[merged-one])
         allow(prompt).to receive(:proceed_with_warning) { |_message, &block| block.call }
