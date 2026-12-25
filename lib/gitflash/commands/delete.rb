@@ -111,7 +111,9 @@ module Gitflash
       end
 
       def results_text(result)
-        lines = result[:deleted].map { |row| "Deleted branch #{row[:branch]} (was #{row[:sha]})" }
+        lines = result[:deleted].map do |row|
+          "Deleted branch #{row[:branch]} (was #{row[:sha][0, 7]})"
+        end
         lines += result[:failed].map { |row| "Not deleted #{row[:branch]}: #{row[:error]}" }
         lines << 'Use --force to delete branches with unmerged changes.' if force_hint?(result)
         lines.join("\n")

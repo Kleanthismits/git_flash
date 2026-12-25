@@ -6,7 +6,7 @@ module Gitflash
   class Repo
     SEPARATOR = "\x1f"
     BRANCH_FORMAT = %w[
-      refname objectname:short HEAD upstream:short upstream:track,nobracket
+      refname objectname HEAD upstream:short upstream:track,nobracket
       committerdate:iso-strict authorname subject
     ].map { |field| "%(#{field})" }.join('%1f')
     COMMIT_FORMAT = %w[%h %s %an %cI].join('%x1f')

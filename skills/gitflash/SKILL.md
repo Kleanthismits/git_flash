@@ -34,7 +34,7 @@ Every `--json` run prints one object (the full JSON Schema: `gitflash schema`):
   "status": "done",
   "dry_run": false,
   "plan": { "branches": ["old-feature"], "force": false },
-  "result": { "deleted": [{ "branch": "old-feature", "sha": "3551cba" }], "failed": [] },
+  "result": { "deleted": [{ "branch": "old-feature", "sha": "3551cba0d1f4c2b7a9e85d6630f1b2c4d5e6f708" }], "failed": [] },
   "undo": { "snapshot": "20261031T191914339710-b836", "command": "gitflash undo 20261031T191914339710-b836" }
 }
 ```
@@ -44,9 +44,9 @@ Every `--json` run prints one object (the full JSON Schema: `gitflash schema`):
 - `undo`: the snapshot saved before the change and the command that restores it. With `"reused": true` the id is an earlier snapshot, because nothing had changed since it was taken; that is not a missing snapshot, and undo with it restores the state before this change.
 - `error.code`: a stable identifier to branch on, for example `unknown_branch`, `protected_branch`, `confirmation_required`, `conflict`, `invalid_config`. The message is for people.
 
-Exit codes: `0` success, `1` an error (for example a git command failed), `2` invalid usage or a confirmation is needed.
+Exit codes: `0` success, `1` the command could not do its work (git failed, a conflict, not a git repository, unreadable hook settings), `2` fix the call or `.gitflash.yml`, or confirm.
 
-Schema version 1 is stable from gitflash 1.0: later 1.x releases only add commands, optional fields, `status` values and `error.code` values. Ignore fields you do not know; read an unknown `status` by `ok` and an unknown `error.code` by the exit code. A breaking change would print `"schema": 2`.
+Schema version 1 is stable from gitflash 1.0: later 1.x releases only add commands, optional fields and new values (`status`, `error.code`, `agent`, `mode`, ...). Ignore fields and accept values you do not know; read an unknown `status` by `ok` and an unknown `error.code` by the exit code. A breaking change would print `"schema": 2`.
 
 ## Confirmation
 

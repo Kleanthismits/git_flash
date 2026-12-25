@@ -41,7 +41,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
     sha = head_sha
     run = clean('--yes')
     expect(run.status).to eq(0)
-    expect(run.json['result']['deleted']).to eq([{ 'branch' => 'done', 'sha' => sha[0, 7] }])
+    expect(run.json['result']['deleted']).to eq([{ 'branch' => 'done', 'sha' => sha }])
     expect(branch_names).not_to include('done')
     run_cli('undo', run.json['undo']['snapshot'], '--yes')
     expect(branch_names).to include('done')

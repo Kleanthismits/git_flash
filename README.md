@@ -167,13 +167,13 @@ For a branch made with plain git, run `gitflash mark` on it (no argument marks t
 
 ## Scripts and agents
 
-Every command takes `--json`, `--yes` and `--dry-run`. Without a terminal, gitflash never waits for input: a missing argument or an unconfirmed destructive change fails with exit code 2 and returns the plan.
+Every command that reads or changes something takes `--json`, `--yes` and `--dry-run`. Without a terminal, gitflash never waits for input: a missing argument or an unconfirmed destructive change fails with exit code 2 and returns the plan.
 
 ```bash
 gitflash delete old-feature --yes --json
 ```
 
-Every `--json` answer uses one envelope with `status`, `plan`, `result`, `undo` and a stable `error.code`. Exit codes are `0` success, `1` a git command failed, `2` invalid usage or confirmation required. The full contract is in [JSON contract](https://github.com/Kleanthismits/git_flash/blob/main/docs/json-contract.md).
+Every `--json` answer uses one envelope with `status`, `plan`, `result`, `undo` and a stable `error.code`. Exit codes are `0` success, `1` the command could not do its work (for example git failed), `2` invalid usage or confirmation required. The full contract is in [JSON contract](https://github.com/Kleanthismits/git_flash/blob/main/docs/json-contract.md).
 
 ## Configuration
 

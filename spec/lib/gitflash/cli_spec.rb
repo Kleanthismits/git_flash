@@ -15,8 +15,8 @@ RSpec.describe Gitflash::Cli, :git_repo do
     git('checkout', '-q', 'main')
   end
 
-  def short_sha(ref)
-    git('rev-parse', '--short', ref).strip
+  def full_sha(ref)
+    git('rev-parse', ref).strip
   end
 
   def names(json)
@@ -169,7 +169,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
       expect(json).to include('command' => 'branches', 'ok' => true, 'status' => 'done')
       expect(json.dig('result', 'default_branch')).to eq('main')
       expect(names(json)).to eq(%w[feature main merged-one])
-      expect(json.dig('result', 'branches', 0, 'sha')).to eq(short_sha('feature'))
+      expect(json.dig('result', 'branches', 0, 'sha')).to eq(full_sha('feature'))
     end
 
     it 'filters merged branches, excluding the default branch' do
@@ -272,8 +272,16 @@ RSpec.describe Gitflash::Cli, :git_repo do
       expect(json['error']).to include('code' => 'confirmation_required', 'exit_code' => 2)
     end
 
+    it 'reports full SHAs, whatever core.abbrev says' do
+      git('config', 'core.abbrev', '4')
+      sha = full_sha('merged-one')
+      listed = run_cli('branches', '--merged', '--json').json.dig('result', 'branches', 0, 'sha')
+      deleted = run_cli('delete', 'merged-one', '--yes', '--json').json.dig('result', 'deleted')
+      expect([listed, deleted.first['sha']]).to eq([sha, sha])
+    end
+
     it 'deletes merged branches, keeps unmerged ones and reports how to restore' do
-      sha = short_sha('merged-one')
+      sha = full_sha('merged-one')
       run = run_cli('delete', 'merged-one', 'feature', '--yes', '--json')
 
       expect(run.status).to eq(1)
@@ -285,7 +293,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
     end
 
     it 'deletes unmerged branches with --force' do
-      sha = short_sha('feature')
+      sha = full_sha('feature')[0, 7]
       run = run_cli('delete', 'feature', '--force', '--yes')
       expect(run).to have_attributes(status: 0,
                                      stdout: with_undo("Deleted branch feature (was #{sha})\n"))
@@ -328,7 +336,7 @@ RSpec.describe Gitflash::Cli, :git_repo do
       let(:tty) { true }
 
       it 'offers only unprotected branches and deletes the confirmed selection' do
-        sha = short_sha('merged-one')
+        sha = full_sha('merged-one')[0, 7]
         allow(prompt).to receive(:multi_select)
           .with('Select branches to delete', %w[feature merged-one]).and_return(%w[merged-one])
         allow(prompt).to receive(:proceed_with_warning) { |_message, &block| block.call }
