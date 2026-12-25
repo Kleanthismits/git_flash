@@ -18,10 +18,10 @@ One install gives a Claude Code user the [[hook-claude]] hook, the [[mcp]] serve
 
 ## Shape
 
-- `plugin.json`: `name` gitflash, `version` = `Gitflash::VERSION`, `skills` `./skills/` (the gem's `skills/gitflash/SKILL.md`), `mcpServers.gitflash` = `gitflash mcp`, `hooks` PreToolUse and PostToolUse with matcher `Bash`, command `gitflash hook claude`, timeout 30: the same entries [[hook-install]] writes in snapshot mode. Plus the `SessionStart` check below.
+- `plugin.json`: `name` gitflash, `version` = `Gitflash::VERSION`, `skills` `./skills/` (the gem's `skills/gitflash/SKILL.md`), `mcpServers.gitflash` = `gitflash mcp`, `hooks` PreToolUse and PostToolUse with matcher `Bash`, command `gitflash hook claude`, timeout 30: the same entries [[hook-install]] writes in snapshot mode. Plus the `SessionStart` check below (`.claude-plugin/plugin.json:21-25`).
 - `marketplace.json`: marketplace `gitflash`, one plugin, `source` `./`.
-- Commands run by name from `PATH`: without the gem nothing is protected, and it needs a gem with `mcp` (0.8.0 or newer). A `SessionStart` hook (plain `sh`, since gitflash may be missing) warns the user (`systemMessage`) and Claude (`additionalContext`) when `gitflash` is not on `PATH`. Claude Code puts the plugin's own `bin/` on the Bash tool's `PATH`, but not on the hooks' `PATH`, so `command -v gitflash` in the Bash tool proves nothing.
-- `spec/plugin_spec.rb` checks the version, the hook entries against `Hook::Settings.new(nil).command`, the `SessionStart` check with and without `gitflash` on `PATH`, the MCP command and that the skill path is the gem's skill. `claude plugin validate .` passes with warnings (no icon, `CLAUDE.md` at the root is not plugin context).
+- Commands run by name from `PATH`: without the gem nothing is protected, and it needs a gem with `mcp` (0.8.0 or newer). A `SessionStart` hook (plain `sh`, since gitflash may be missing) warns the user (`systemMessage`) and Claude (`additionalContext`) when `gitflash` is not on `PATH` (`.claude-plugin/plugin.json:21-25`). Claude Code puts the plugin's own `bin/` on the Bash tool's `PATH`, but not on the hooks' `PATH`, so `command -v gitflash` in the Bash tool proves nothing.
+- `spec/plugin_spec.rb` checks the version, the hook entries against `Hook::Settings.new(nil).command`, the `SessionStart` check with and without `gitflash` on `PATH` (`spec/plugin_spec.rb:38-64`), the MCP command and that the skill path is the gem's skill. `claude plugin validate .` passes with warnings (no icon, `CLAUDE.md` at the root is not plugin context).
 - Not seen by `hook status` ([[hook-install]] reads settings files only). With `hook install` too, the hook runs twice.
 
 ## Connected to
