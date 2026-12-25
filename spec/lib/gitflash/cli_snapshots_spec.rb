@@ -507,6 +507,13 @@ RSpec.describe Gitflash::Cli, :git_repo do
         .to start_with('gitflash hook: not active (run `gitflash hook install`)')
     end
 
+    it 'reports false, not null, when gitflash is not on PATH' do
+      run_cli('hook', 'install')
+      stub_const('ENV', ENV.to_h.merge('PATH' => ''))
+      expect(run_cli('hook', 'status', '--json').json['result'])
+        .to include('active' => false, 'marking' => false, 'executable' => nil)
+    end
+
     it 'says when branch marking is off in an older install' do
       FileUtils.mkdir_p('.claude')
       pre = { 'matcher' => 'Bash',
