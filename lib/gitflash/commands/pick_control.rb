@@ -51,10 +51,15 @@ module Gitflash
       end
 
       def outcome_after(action, plan, result, snapshot)
-        return conflict(plan, result, [], snapshot) if cherry_pick.in_progress?
+        return conflict(plan, result, attempted(action, plan), snapshot) if cherry_pick.in_progress?
 
         git_error!("cherry-pick --#{action}", result) unless result.success?
         finish(action, plan, snapshot)
+      end
+
+      # The commits this step tried to apply: --skip drops the current one
+      def attempted(action, plan)
+        action == 'skip' ? plan[:remaining] : [plan[:current], *plan[:remaining]].compact
       end
 
       def finish(action, plan, snapshot)
