@@ -37,8 +37,8 @@ module Gitflash
 
       def summary(files, executable)
         installed = files.select { |file| file[:installed] }
-        active = executable && installed.any?
-        { active: active ? true : false, marking: active && installed.any? { |f| f[:marking] },
+        active = !executable.nil? && installed.any?
+        { active: active, marking: active && installed.any? { |f| f[:marking] },
           executable: executable, files: files }
       end
 
