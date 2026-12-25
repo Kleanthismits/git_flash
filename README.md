@@ -83,8 +83,13 @@ With Homebrew (1.0.0.beta1 or newer), so one `gitflash` stays on `PATH` whatever
 
 ```bash
 brew tap kleanthismits/gitflash https://github.com/Kleanthismits/git_flash
+brew trust --formula kleanthismits/gitflash/gitflash
 brew install gitflash
 ```
+
+Homebrew refuses formulas from taps outside its own until you trust them, so `brew trust` is needed once. Older Homebrew versions without that command do not need it.
+
+On an Intel Mac, Homebrew may have no prebuilt Ruby for your macOS version and then builds Ruby, LLVM and Rust from source, which can take hours. Run `brew install --dry-run gitflash` first: if it lists formulae that would build from source, use `gem install gitflash` instead.
 
 Shell completion for commands, options, branch names and paths:
 

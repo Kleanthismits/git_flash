@@ -48,12 +48,19 @@ module Gitflash
       def denial(targets)
         "gitflash blocked #{commands(targets)}: it can discard work git cannot restore. " \
           'Use the gitflash equivalent (gitflash reset, gitflash delete, ...), which ' \
-          'saves a snapshot first, or run `gitflash snapshot` before retrying.'
+          'saves a snapshot first. Do not retry the command: it stays blocked, even after ' \
+          '`gitflash snapshot`. If gitflash has no equivalent, ask the user to run it.'
       end
 
-      def failure(error)
+      def failure(error, mode)
+        advice = if mode == 'deny'
+                   'Deny mode blocks it, and `gitflash snapshot` does not change that. Tell the ' \
+                     'user about this error and ask them to run the command.'
+                 else
+                   'Run `gitflash snapshot` first if it might.'
+                 end
         "gitflash could not check this command (#{error.message}), so it cannot tell whether " \
-          'it discards work git cannot restore. Run `gitflash snapshot` first if it might.'
+          "it discards work git cannot restore. #{advice}"
       end
 
       def commands(targets)
