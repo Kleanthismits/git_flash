@@ -47,7 +47,8 @@ rescue RuntimeError => e
 end
 
 cards = Dir.glob(File.join(MAP, 'objects/*/*.md')).to_set { |file| File.basename(file, '.md') }
-sources = Dir.glob(File.join(ROOT, '{lib,spec,schema,bin,.}/**/*')) + Dir.glob(File.join(ROOT, '*'))
+sources = Dir.glob(File.join(ROOT, '{lib,spec,schema,bin,.claude-plugin,.}/**/*')) +
+          Dir.glob(File.join(ROOT, '*'))
 sources = sources.select { |file| File.file?(file) && !File.symlink?(file) }
 
 Dir.glob(File.join(MAP, '**/*.md')).each do |file|

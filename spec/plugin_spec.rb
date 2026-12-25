@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'open3'
+require 'tmpdir'
 
 # The Claude Code plugin (.claude-plugin/) runs gitflash commands by name, so it must keep
 # matching what the gem ships
@@ -30,6 +32,46 @@ RSpec.describe 'Claude Code plugin' do # rubocop:disable RSpec/DescribeClass
       hook = { 'type' => 'command', 'command' => Gitflash::Hook::Settings.new(nil).command,
                'timeout' => 30 }
       expect(groups).to eq([{ 'matcher' => 'Bash', 'hooks' => [hook] }])
+    end
+  end
+
+  describe 'the check at session start' do
+    # What the hook prints when PATH holds only `dir`
+    def session_start(dir)
+      command = plugin.dig('hooks', 'SessionStart', 0, 'hooks', 0, 'command')
+      stdout, _stderr, status = Open3.capture3({ 'PATH' => dir }, '/bin/sh', '-c', command)
+      expect(status).to be_success
+      stdout
+    end
+
+    def stub_gitflash(dir, script)
+      File.write(File.join(dir, 'gitflash'), "#!/bin/sh\n#{script}\n")
+      File.chmod(0o755, File.join(dir, 'gitflash'))
+    end
+
+    it 'warns the user and Claude when gitflash is not on PATH' do
+      Dir.mktmpdir do |dir|
+        output = JSON.parse(session_start(dir))
+        expect(output['systemMessage']).to include('gem install gitflash')
+        expect(output['hookSpecificOutput'])
+          .to include('hookEventName' => 'SessionStart',
+                      'additionalContext' => /no snapshot is saved.*gem install gitflash/)
+      end
+    end
+
+    # An rbenv shim exists as soon as any Ruby has the gem, and exits 127 under the others
+    it 'warns when gitflash is on PATH but does not run' do
+      Dir.mktmpdir do |dir|
+        stub_gitflash(dir, 'echo "rbenv: gitflash: command not found" >&2; exit 127')
+        expect(JSON.parse(session_start(dir))['systemMessage']).to include('gem install gitflash')
+      end
+    end
+
+    it 'prints nothing when gitflash runs' do
+      Dir.mktmpdir do |dir|
+        stub_gitflash(dir, 'echo 1.0.0')
+        expect(session_start(dir)).to eq('')
+      end
     end
   end
 

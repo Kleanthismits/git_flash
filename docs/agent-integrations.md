@@ -58,6 +58,8 @@ The plugin brings the hook, the MCP server and the skill to Claude Code in one i
 /plugin install gitflash@gitflash
 ```
 
+If `gitflash` does not run, the plugin protects nothing: its hooks and MCP server cannot start. This also happens when the gem is installed only for another Ruby than the one the project's `.ruby-version` names. The plugin then warns you, and tells Claude, at the start of each session. Install the gem for that Ruby, or use Homebrew. The hooks work from then on; reconnect the MCP server with `/mcp`. For 15 minutes after a failed start, Claude Code may skip the server in new `claude -p` runs.
+
 On Claude Code 2.1.275 or later one line does both: `/plugin install gitflash --marketplace Kleanthismits/git_flash`.
 
 The plugin's hook runs in `snapshot` mode for every session. Do not also run `gitflash hook install`, or the hook runs twice; if you want `ask` or `deny` mode, use `gitflash hook install --mode ask` instead of the plugin, or disable the plugin's hooks. `gitflash hook status` only reads settings files, so it does not report the plugin's hook.
@@ -99,6 +101,8 @@ Every tool answers with the same JSON envelope as `--json`, as structured conten
 When the client supports MCP elicitation, a destructive tool first shows you its plan in the client and asks you to approve it. On a 2026-07-28 connection, as Claude Code makes, the form comes back as an `input_required` result and the client calls the tool again with your answer. The change runs when you press Accept (clearing the "Make this change" box first turns Accept into a no), and the tool answers `cancelled` when you decline.
 
 If the client cannot ask, gives no answer within 2 minutes, or the server runs with `gitflash mcp --no-elicitation` (for clients that never answer), the token flow below is used, and the server writes the reason to stderr, which Claude Code keeps in its MCP logs.
+
+`claude -p` has nobody to ask, but it answers the form itself with a cancel, so a destructive tool called without a token returns `cancelled` and changes nothing. In scripts, call `plan_change` first and pass its token (this also works with the plugin), or register the server as `gitflash mcp --no-elicitation`.
 
 ### Approval with a token
 
